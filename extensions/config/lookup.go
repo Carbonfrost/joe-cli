@@ -21,6 +21,7 @@ import (
 // as strings. The underlying lookup automatically provides conversions.
 type Values map[string]string
 
+// Bool obtains the value and converts it to a bool. The result is false if the key is not present or the value is not a valid boolean.
 func (v Values) Bool(k any) bool {
 	key := nameToString(k)
 	value, ok := v[key]
@@ -34,11 +35,13 @@ func (v Values) Bool(k any) bool {
 	return p
 }
 
+// Interface obtains the raw string value for the key. The bool result reports whether the key is present.
 func (v Values) Interface(k any) (any, bool) {
 	s, ok := v[nameToString(k)]
 	return s, ok
 }
 
+// Value obtains the raw string value for the key, or nil if the key is not present.
 func (v Values) Value(k any) any {
 	s, ok := v[nameToString(k)]
 	if !ok {
@@ -64,28 +67,34 @@ func convertValue[V any, PV interface {
 	return result
 }
 
+// NameValue obtains the value and converts it to a name-value pair. The result is nil if the key is not present or the value cannot be converted.
 func (v Values) NameValue(k any) *cli.NameValue {
 	return convertValue[cli.NameValue](v, k)
 }
 
+// File obtains the value and converts it to a File. The result is nil if the key is not present or the value cannot be converted.
 func (v Values) File(k any) *cli.File {
 	return convertValue[cli.File](v, k)
 }
 
+// FileSet obtains the value and converts it to a FileSet. The result is nil if the key is not present or the value cannot be converted.
 func (v Values) FileSet(k any) *cli.FileSet {
 	return convertValue[cli.FileSet](v, k)
 }
 
+// String obtains the value as a string. The result is empty if the key is not present.
 func (v Values) String(k any) string {
 	key := nameToString(k)
 	return v[key]
 }
 
+// List obtains the value and converts it to a slice of strings by splitting on commas.
 func (v Values) List(k any) []string {
 	key := nameToString(k)
 	return cli.SplitList(v[key], ",", -1)
 }
 
+// Bytes obtains the value and decodes it as hexadecimal. The result is nil if the key is not present or the value is not valid hexadecimal.
 func (v Values) Bytes(k any) []byte {
 	key := nameToString(k)
 	value, ok := v[key]
@@ -99,6 +108,7 @@ func (v Values) Bytes(k any) []byte {
 	return bb
 }
 
+// Map obtains the value and converts it to a map. The result is nil if the key is not present.
 func (v Values) Map(k any) map[string]string {
 	key := nameToString(k)
 	value, ok := v[key]
@@ -109,6 +119,7 @@ func (v Values) Map(k any) map[string]string {
 	return support.FlattenValues(support.ParseMap(value))
 }
 
+// NameValues obtains the value and converts it to a list of name-value pairs by splitting on commas. The result is nil if the key is not present.
 func (v Values) NameValues(k any) []*cli.NameValue {
 	key := nameToString(k)
 	value, ok := v[key]
@@ -132,6 +143,7 @@ func splitValuePair(arg string) (k, v string) {
 	return key, "true"
 }
 
+// Int obtains the value and converts it to a int. The result is zero if the key is not present or the value cannot be converted.
 func (v Values) Int(k any) int {
 	key := nameToString(k)
 	value, ok := v[key]
@@ -145,6 +157,7 @@ func (v Values) Int(k any) int {
 	return 0
 }
 
+// Int8 obtains the value and converts it to a int8. The result is zero if the key is not present or the value cannot be converted.
 func (v Values) Int8(k any) int8 {
 	key := nameToString(k)
 	value, ok := v[key]
@@ -158,6 +171,7 @@ func (v Values) Int8(k any) int8 {
 	return 0
 }
 
+// Int16 obtains the value and converts it to a int16. The result is zero if the key is not present or the value cannot be converted.
 func (v Values) Int16(k any) int16 {
 	key := nameToString(k)
 	value, ok := v[key]
@@ -171,6 +185,7 @@ func (v Values) Int16(k any) int16 {
 	return 0
 }
 
+// Int32 obtains the value and converts it to a int32. The result is zero if the key is not present or the value cannot be converted.
 func (v Values) Int32(k any) int32 {
 	key := nameToString(k)
 	value, ok := v[key]
@@ -184,6 +199,7 @@ func (v Values) Int32(k any) int32 {
 	return 0
 }
 
+// Int64 obtains the value and converts it to a int64. The result is zero if the key is not present or the value cannot be converted.
 func (v Values) Int64(k any) int64 {
 	key := nameToString(k)
 	value, ok := v[key]
@@ -197,6 +213,7 @@ func (v Values) Int64(k any) int64 {
 	return 0
 }
 
+// Uint obtains the value and converts it to a uint. The result is zero if the key is not present or the value cannot be converted.
 func (v Values) Uint(k any) uint {
 	key := nameToString(k)
 	value, ok := v[key]
@@ -210,6 +227,7 @@ func (v Values) Uint(k any) uint {
 	return 0
 }
 
+// Uint8 obtains the value and converts it to a uint8. The result is zero if the key is not present or the value cannot be converted.
 func (v Values) Uint8(k any) uint8 {
 	key := nameToString(k)
 	value, ok := v[key]
@@ -223,6 +241,7 @@ func (v Values) Uint8(k any) uint8 {
 	return 0
 }
 
+// Uint16 obtains the value and converts it to a uint16. The result is zero if the key is not present or the value cannot be converted.
 func (v Values) Uint16(k any) uint16 {
 	key := nameToString(k)
 	value, ok := v[key]
@@ -235,6 +254,8 @@ func (v Values) Uint16(k any) uint16 {
 	}
 	return 0
 }
+
+// Uint32 obtains the value and converts it to a uint32. The result is zero if the key is not present or the value cannot be converted.
 func (v Values) Uint32(k any) uint32 {
 	key := nameToString(k)
 	value, ok := v[key]
@@ -247,6 +268,8 @@ func (v Values) Uint32(k any) uint32 {
 	}
 	return 0
 }
+
+// Uint64 obtains the value and converts it to a uint64. The result is zero if the key is not present or the value cannot be converted.
 func (v Values) Uint64(k any) uint64 {
 	key := nameToString(k)
 	value, ok := v[key]
@@ -260,6 +283,7 @@ func (v Values) Uint64(k any) uint64 {
 	return 0
 }
 
+// Float32 obtains the value and converts it to a float32. The result is zero if the key is not present or the value cannot be converted.
 func (v Values) Float32(k any) float32 {
 	key := nameToString(k)
 	value, ok := v[key]
@@ -273,6 +297,7 @@ func (v Values) Float32(k any) float32 {
 	return 0
 }
 
+// Float64 obtains the value and converts it to a float64. The result is zero if the key is not present or the value cannot be converted.
 func (v Values) Float64(k any) float64 {
 	key := nameToString(k)
 	value, ok := v[key]
@@ -286,6 +311,7 @@ func (v Values) Float64(k any) float64 {
 	return 0
 }
 
+// Duration obtains the value and converts it to a time.Duration. The result is zero if the key is not present or the value is not a valid duration.
 func (v Values) Duration(k any) time.Duration {
 	key := nameToString(k)
 	value, ok := v[key]
@@ -296,6 +322,7 @@ func (v Values) Duration(k any) time.Duration {
 	return p
 }
 
+// URL obtains the value and converts it to a URL. The result is nil if the key is not present or the value is not a valid URL.
 func (v Values) URL(k any) *url.URL {
 	key := nameToString(k)
 	value, ok := v[key]
@@ -309,12 +336,14 @@ func (v Values) URL(k any) *url.URL {
 	return nil
 }
 
+// IP obtains the value and converts it to an IP address. The result is nil if the value is not a valid IP address.
 func (v Values) IP(k any) net.IP {
 	key := nameToString(k)
 	value := v[key]
 	return net.ParseIP(value)
 }
 
+// Regexp obtains the value and converts it to a regular expression. The result is nil if the key is not present or the value does not compile.
 func (v Values) Regexp(k any) *regexp.Regexp {
 	key := nameToString(k)
 	value, ok := v[key]
@@ -328,6 +357,7 @@ func (v Values) Regexp(k any) *regexp.Regexp {
 	return nil
 }
 
+// BigInt obtains the value and converts it to a big.Int. The result is nil if the key is not present or the value is not a valid integer.
 func (v Values) BigInt(k any) *big.Int {
 	key := nameToString(k)
 	value, ok := v[key]
@@ -341,6 +371,7 @@ func (v Values) BigInt(k any) *big.Int {
 	return nil
 }
 
+// BigFloat obtains the value and converts it to a big.Float. The result is nil if the key is not present or the value is not a valid number.
 func (v Values) BigFloat(k any) *big.Float {
 	key := nameToString(k)
 	value, ok := v[key]
@@ -354,6 +385,7 @@ func (v Values) BigFloat(k any) *big.Float {
 	return nil
 }
 
+// Has reports whether the key is present.
 func (v Values) Has(k any) bool {
 	_, ok := v[nameToString(k)]
 	return ok

@@ -267,6 +267,8 @@ func (f Feature) Pipeline() cli.Action {
 	return featureMap.Pipeline(f)
 }
 
+// Matches determines whether the context satisfies the filter. For Defines, this is
+// whether the context has data annotated with this package as its source.
 func (f ContextFilter) Matches(ctx context.Context) bool {
 	if f == Defines {
 		return definesImpl.Matches(ctx)

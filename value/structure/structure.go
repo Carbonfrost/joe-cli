@@ -118,6 +118,7 @@ func parseArgs(arg string, disableSplitting bool) map[string]string {
 	return support.FlattenValues(support.ParseMap(arg))
 }
 
+// String formats the value as comma-separated name-value pairs
 func (v *Value) String() string {
 	switch val := v.V.(type) {
 	case map[string]string:

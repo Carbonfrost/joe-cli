@@ -22,16 +22,22 @@ type counter struct {
 	seen bool
 }
 
+// Set appends the argument to the list
 func (l *ArgList) Set(arg string) error {
 	*l = append(*l, arg)
 	return nil
 }
 
+// String produces the arguments joined by spaces, including the terminating
+// semi-colon or plus sign (which is added as a semi-colon if implied)
 func (l *ArgList) String() string {
 	args, delim := l.split() // could have implied ;
 	return strings.Join(append(args, delim), " ")
 }
 
+// NewCounter returns an ArgCounter which consumes arguments up to and including
+// the terminating semi-colon or plus sign. It reports an error if the
+// list is not terminated.
 func (l *ArgList) NewCounter() cli.ArgCounter {
 	return &counter{}
 }

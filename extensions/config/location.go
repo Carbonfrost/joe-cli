@@ -72,6 +72,8 @@ var (
 	}
 )
 
+// String returns the label of the layer, such as "USER". Values between the
+// defined layers are rendered relative to the layer below, such as "USER+1".
 func (l Layer) String() string {
 	l = max(LayerUnspecified, min(LayerAdditional, l))
 	if res, ok := layerLabels[l]; ok {

@@ -24,10 +24,13 @@ const (
 	Never
 )
 
+// Synopsis describes the accepted values of the mode for use in usage text
 func (*Mode) Synopsis() string {
 	return "{auto|always|never}"
 }
 
+// Set parses the mode from its textual form. The values are case-insensitive:
+// "auto"; "always", "true", "on", or empty; and "never", "false", or "off".
 func (m *Mode) Set(arg string) error {
 	switch strings.ToLower(arg) {
 	case "auto":
@@ -42,6 +45,7 @@ func (m *Mode) Set(arg string) error {
 	return nil
 }
 
+// String returns the textual form of the mode: "auto", "always", or "never"
 func (m Mode) String() string {
 	switch m {
 	case Never:

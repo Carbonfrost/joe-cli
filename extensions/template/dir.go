@@ -14,6 +14,9 @@ type dirGenerator struct {
 	gen  Generator
 }
 
+// Dir creates a generator for a directory. The contents are generated with the
+// directory as the working directory. The directory itself is created if
+// MakeDirs is set, unless it is a dry run.
 func Dir(name string, contents ...Generator) Generator {
 	return &dirGenerator{name, Sequence(contents)}
 }

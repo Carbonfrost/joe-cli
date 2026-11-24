@@ -89,6 +89,7 @@ func ParseByteLength(s string) (int, error) {
 	return int(num * math.Pow(base, float64(magnitude))), nil
 }
 
+// UnmarshalText parses the byte length from text such as "10MB" or "4KiB"
 func (b *ByteLength) UnmarshalText(data []byte) error {
 	val, err := ParseByteLength(string(data))
 	if err != nil {
@@ -98,22 +99,26 @@ func (b *ByteLength) UnmarshalText(data []byte) error {
 	return nil
 }
 
+// UnmarshalText parses the octal number, optionally prefixed with "0o"
 func (h *Octal) UnmarshalText(d []byte) error {
 	s, err := strconv.ParseInt(strings.TrimPrefix(string(d), "0o"), 8, 64)
 	*h = Octal(s)
 	return formatStrconvError(err, string(d))
 }
 
+// String formats the number in octal with the "0o" prefix
 func (h Octal) String() string {
 	return fmt.Sprintf("0o%o", int(h))
 }
 
+// UnmarshalText parses the hexadecimal number, optionally prefixed with "0x"
 func (h *Hex) UnmarshalText(d []byte) error {
 	s, err := strconv.ParseInt(strings.TrimPrefix(string(d), "0x"), 16, 64)
 	*h = Hex(s)
 	return formatStrconvError(err, string(d))
 }
 
+// String formats the number in uppercase hexadecimal with the "0x" prefix
 func (h Hex) String() string {
 	return fmt.Sprintf("0x%X", int(h))
 }

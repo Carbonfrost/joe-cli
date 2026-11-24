@@ -17,10 +17,12 @@ import (
 	"time"
 )
 
+// FileGenerator is a step applied to a single file by the File generator
 type FileGenerator interface {
 	GenerateFile(ctx context.Context, c *OutputContext, name string) error
 }
 
+// FileGeneratorFunc provides a function that can be used as a FileGenerator
 type FileGeneratorFunc func(context.Context, *OutputContext, string) error
 
 // FileMode provides a step that applies the file mode to the file or directory
@@ -157,6 +159,7 @@ func Template(tt *tt.Template, namedata ...any) FileGenerator {
 	})
 }
 
+// Gofmt generates a file by formatting its existing contents as Go source
 func Gofmt() FileGenerator {
 	return FileGeneratorFunc(func(ctx context.Context, c *OutputContext, name string) error {
 		file, err := c.FS.OpenContext(ctx, name)
@@ -205,6 +208,7 @@ func Exec(name string, arg ...string) FileGenerator {
 	})
 }
 
+// GenerateFile calls the function. A nil function does nothing.
 func (f FileGeneratorFunc) GenerateFile(ctx context.Context, c *OutputContext, name string) error {
 	if f == nil {
 		return nil
@@ -212,10 +216,13 @@ func (f FileGeneratorFunc) GenerateFile(ctx context.Context, c *OutputContext, n
 	return f(ctx, c, name)
 }
 
+// GenerateFile applies the mode to the file
 func (m FileMode) GenerateFile(_ context.Context, c *OutputContext, name string) error {
 	return c.Chmod(name, fs.FileMode(int(m)))
 }
 
+// Generate ensures the working directory exists, using the mode as its permissions.
+// It does nothing in a dry run.
 func (m FileMode) Generate(_ context.Context, c *OutputContext) error {
 	if c.DryRun {
 		return nil

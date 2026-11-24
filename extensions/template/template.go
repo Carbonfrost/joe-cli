@@ -89,6 +89,8 @@ func withDefaultAction(r *Root) *Root {
 	return r
 }
 
+// Data creates a generator that sets template variables. The arguments are
+// pairs of a string name and its value. It panics if the arguments are not in pairs.
 func Data(namevalue ...any) Generator {
 	if len(namevalue)%2 != 0 {
 		panic("expected name, value in pairs")
@@ -173,6 +175,7 @@ func (r *Root) makeGenerator() Generator {
 // GeneratorFunc provides a function that can be used as a generator
 type GeneratorFunc func(_ context.Context, c *OutputContext) error
 
+// Generate calls the function
 func (f GeneratorFunc) Generate(ctx context.Context, c *OutputContext) error {
 	return f(ctx, c)
 }
@@ -187,6 +190,8 @@ func (r *Root) reportWorkDir(_ context.Context, c *OutputContext) error {
 	return nil
 }
 
+// Generate runs each generator in the sequence in order, skipping nil entries
+// and stopping at the first error
 func (s Sequence) Generate(ctx context.Context, c *OutputContext) error {
 	for _, u := range s {
 		if u == nil {
@@ -205,6 +210,7 @@ func (d *dataSetter) Generate(_ context.Context, c *OutputContext) error {
 	return nil
 }
 
+// Generate sets each of the variables in the output context
 func (v Vars) Generate(_ context.Context, c *OutputContext) error {
 	for k, o := range v {
 		c.SetData(k, o)

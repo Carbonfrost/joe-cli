@@ -50,6 +50,8 @@ var DefaultTimeLayouts = []string{
 	"2006-01-02 15:04",
 }
 
+// Set parses the timestamp using the allowed layouts, in the local time zone.
+// The first layout that matches is used. See [DefaultTimeLayouts].
 func (t *Time) Set(arg string) error {
 	for _, layout := range t.layouts() {
 		if value, err := time.ParseInLocation(layout, arg, time.Local); err == nil {
@@ -79,6 +81,8 @@ func hasTimeComponents(layout string) bool {
 	return false
 }
 
+// String formats the timestamp as a date only (YYYY-MM-dd) if only a date was
+// parsed, or as RFC3339 otherwise. It is empty if no timestamp was parsed.
 func (t *Time) String() string {
 	switch {
 	case t.value.IsZero():
@@ -110,14 +114,17 @@ func (t *Time) Range() (start, end time.Time) {
 // units
 type Millisecond int
 
+// Value obtains the number of milliseconds as a time.Duration
 func (m Millisecond) Value() time.Duration {
 	return time.Duration(m) * time.Millisecond
 }
 
+// String formats the number of milliseconds without units
 func (m Millisecond) String() string {
 	return strconv.Itoa(int(m))
 }
 
+// UnmarshalText parses the number of milliseconds from text without units
 func (m *Millisecond) UnmarshalText(data []byte) error {
 	value, err := strconv.Atoi(string(data))
 	if err != nil {

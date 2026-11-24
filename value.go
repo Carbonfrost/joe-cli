@@ -711,6 +711,8 @@ func (v *NameValue) String() string {
 	return Quote(v.Name + "=" + v.Value)
 }
 
+// NewCounter returns an ArgCounter which consumes either a single NAME=VALUE argument
+// or a name argument followed by a value argument
 func (v *NameValue) NewCounter() ArgCounter {
 	return &valuePairCounter{}
 }
