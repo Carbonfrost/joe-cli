@@ -1386,6 +1386,64 @@ var _ = Describe("PseudoCommand", func() {
 				Expect(run("dns-sd -B a,b")).To(Succeed())
 				Expect(ran).To(Equal([]string{"browse", "a,b", ""}))
 			})
+
+			Context("when a flag only applies to the command", func() {
+
+				DescribeTable("examples",
+					func(setup func(*cli.Flag), args string, expected types.GomegaMatcher) {
+						setup(app.Flags[0])
+						Expect(run(args)).To(MatchError(expected))
+						Expect(ran).To(BeEmpty())
+						Expect(appAction).To(BeFalse())
+					},
+					Entry("NonPersistent before",
+						func(f *cli.Flag) { f.Options = cli.NonPersistent },
+						"dns-sd -v -E", Equal(`--verbose cannot be used with "enumerate"`)),
+					Entry("NonPersistent after",
+						func(f *cli.Flag) { f.Options = cli.NonPersistent },
+						"dns-sd -E -v", Equal("unknown option: -v")),
+					Entry("PersistentIn before",
+						func(f *cli.Flag) { f.Uses = cli.PersistentIn(cli.PatternFilter("dns-sd")) },
+						"dns-sd -v -B _http._tcp", Equal(`--verbose cannot be used with "browse"`)),
+					Entry("PersistentIn after",
+						func(f *cli.Flag) { f.Uses = cli.PersistentIn(cli.PatternFilter("dns-sd")) },
+						"dns-sd -B -v _http._tcp", Equal(`--verbose cannot be used with "browse"`)),
+				)
+
+				It("can be used without an operation", func() {
+					app.Flags[0].Options = cli.NonPersistent
+					Expect(run("dns-sd -v")).To(Succeed())
+					Expect(appAction).To(BeTrue())
+				})
+			})
+
+			Context("when the command has required args", func() {
+
+				BeforeEach(func() {
+					app.Args = []*cli.Arg{{Name: "name", NArg: 1}}
+				})
+
+				DescribeTable("waives them for an operation",
+					func(args string, expected ...string) {
+						Expect(run(args)).To(Succeed())
+						Expect(ran).To(Equal(expected))
+						Expect(appAction).To(BeFalse())
+					},
+					Entry("operation without args", "dns-sd -E", "enumerate", "enumerate"),
+					Entry("operation with args", "dns-sd -B _http._tcp", "browse", "_http._tcp", ""),
+					Entry("persistent flag before", "dns-sd -v -E", "enumerate", "enumerate", "verbose"),
+				)
+
+				It("requires them without an operation", func() {
+					Expect(run("dns-sd -v")).To(MatchError("expected argument"))
+					Expect(appAction).To(BeFalse())
+				})
+
+				It("runs the command with them", func() {
+					Expect(run("dns-sd -v x")).To(Succeed())
+					Expect(appAction).To(BeTrue())
+				})
+			})
 		})
 
 		Describe("defaults from the pseudo command", func() {
@@ -1440,8 +1498,48 @@ var _ = Describe("PseudoCommand", func() {
 				Expect(renderScreen(app, "dns-sd --help")).To(HavePrefix(
 					"usage: dns-sd [--verbose] --enumerate\n" +
 						"       dns-sd [--verbose] --browse [--timeout=NUMBER] <type> [<domain>]\n" +
+						"       dns-sd [--verbose]\n" +
 						"       dns-sd {--help | --version}\n"))
 			})
+
+			It("leaves out the generic synopsis when the command has no action or args", func() {
+				app.Action = nil
+
+				Expect(renderScreen(app, "dns-sd --help")).To(HavePrefix(
+					"usage: dns-sd [--verbose] --enumerate\n" +
+						"       dns-sd [--verbose] --browse [--timeout=NUMBER] <type> [<domain>]\n" +
+						"       dns-sd {--help | --version}\n"))
+			})
+
+			It("lists a NonPersistent flag only in the generic synopsis", func() {
+				app.Flags[0].Options = cli.NonPersistent
+
+				Expect(renderScreen(app, "dns-sd --help")).To(HavePrefix(
+					"usage: dns-sd --enumerate\n" +
+						"       dns-sd --browse [--timeout=NUMBER] <type> [<domain>]\n" +
+						"       dns-sd [--verbose]\n" +
+						"       dns-sd {--help | --version}\n"))
+			})
+
+			DescribeTable("lists a flag narrowed by PersistentIn only where it applies",
+				func(pattern string, expected string) {
+					app.Flags[0].Uses = cli.PersistentIn(cli.PatternFilter(pattern))
+
+					Expect(renderScreen(app, "dns-sd --help")).To(HavePrefix(expected))
+				},
+				Entry("the command", "dns-sd",
+					"usage: dns-sd --enumerate\n"+
+						"       dns-sd --browse [--timeout=NUMBER] <type> [<domain>]\n"+
+						"       dns-sd [--verbose]\n"),
+				Entry("one operation", "dns-sd browse",
+					"usage: dns-sd --enumerate\n"+
+						"       dns-sd [--verbose] --browse [--timeout=NUMBER] <type> [<domain>]\n"+
+						"       dns-sd\n"),
+				Entry("operations and the command", "dns-sd, dns-sd enumerate",
+					"usage: dns-sd [--verbose] --enumerate\n"+
+						"       dns-sd --browse [--timeout=NUMBER] <type> [<domain>]\n"+
+						"       dns-sd [--verbose]\n"),
+			)
 
 			It("lists the operations by category", func() {
 				Expect(renderScreen(app, "dns-sd --help")).To(ContainSubstring(
@@ -1718,6 +1816,7 @@ var _ = Describe("PseudoCommand", func() {
 				Expect(renderScreen(app, "dns-sd --help")).To(HavePrefix(
 					"usage: dns-sd [--verbose] --global enumerate\n" +
 						"       dns-sd [--verbose] --global browse [--timeout=NUMBER] [<type>][<domain>]\n" +
+						"       dns-sd [--verbose]\n" +
 						"       dns-sd {--help | --version}\n"))
 			})
 

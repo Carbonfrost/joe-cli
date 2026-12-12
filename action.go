@@ -1807,6 +1807,10 @@ func Assert(filter ContextFilter, a Action) Action {
 // If the flag was used at all, the command fails with a parse error before its own Action
 // runs.  Compare the NonPersistent option, which stops inheritance outright.
 //
+// Pseudo commands are matched by their path, which is the path of the command that defines
+// them followed by their name, so app browse names the pseudo command of the flag --browse.
+// The synopses on the help screen only list the flag with the operations where it applies.
+//
 // PersistentIn only applies to flags, and it can only be used during initialization.
 // Using it more than once replaces the previous filter.
 func PersistentIn(f ContextFilter) Action {

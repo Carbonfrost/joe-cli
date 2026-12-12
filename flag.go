@@ -699,7 +699,14 @@ const pseudoCategory = "Operations"
 // to be last among the flags of its command, and any flags which follow it are for
 // the pseudo command.  The pseudo command also inherits the persistent flags of its
 // command, so app -B -v _http._tcp works when -v is persistent.  When the flag is used, the
-// Action of the command that defines it does not run as is the case with ordinary sub-commands.
+// Action of the command that defines it does not run as is the case with ordinary sub-commands,
+// and the args that the command requires are not needed.
+//
+// When the command can also run without naming an operation, because it has an Action or
+// args, a flag which only means something to the command itself can be marked NonPersistent,
+// or narrowed to some of the pseudo commands with PersistentIn.  Either way, the flag is
+// only listed in the synopses where it applies, and it is a usage error to use it with an
+// operation where it doesn't.
 //
 // PseudoCommand is instended to be used in the Uses pipeline of a flag, and it defines a prototype
 // which can apply useful defaults including making the flag non-persistent and ordered last, which
@@ -794,6 +801,8 @@ func pseudoCommandPipeline(ops *pseudoOperations) Action {
 						c.SetValueHelpText(cmd.Name, cmd.HelpText)
 					}
 				}
+
+				ops.computeExcluded(parent)
 				return nil
 			}))
 		}),
@@ -803,6 +812,41 @@ func pseudoCommandPipeline(ops *pseudoOperations) Action {
 
 type pseudoOperations struct {
 	commands []*Command
+
+	// excluded contains which flags of the defining command don't apply within each
+	// pseudo command and within the defining command itself.  A flag that is NonPersistent
+	// only applies to the defining command, and a flag narrowed by PersistentIn applies
+	// where its filter matches.  Because the context is needed for the ContextFilter that
+	// users define in PersistentIn, this map is calculated upfront in computeExcluded when
+	// the context is available.
+	excluded map[*Command][]*Flag
+}
+
+func (o *pseudoOperations) accepts(cmd *Command, f *Flag) bool {
+	return !slices.Contains(o.excluded[cmd], f)
+}
+
+func (o *pseudoOperations) computeExcluded(parent *Context) {
+	defining := parent.Command()
+	o.excluded = map[*Command][]*Flag{}
+
+	exclude := func(cmd *Command, ctx *Context, persistent bool) {
+		for _, f := range defining.Flags {
+			if isPseudoFlag(f) || f.internalFlags().exits() {
+				continue
+			}
+			if (persistent && f.internalFlags().nonPersistent()) || !f.appliesIn(ctx) {
+				o.excluded[cmd] = append(o.excluded[cmd], f)
+			}
+		}
+	}
+
+	exclude(defining, parent, false)
+	for _, cmd := range o.commands {
+		child := parent.newChild(cmd, InitialTiming)
+		exclude(cmd, child, true)
+		child.state.close()
+	}
 }
 
 func (o *pseudoOperations) selector() bool {
@@ -956,6 +1000,14 @@ func executePseudoCommand(c *Context) error {
 	cmd, args, err := ops.resolve(rest)
 	if err != nil {
 		return err
+	}
+
+	// A NonPersistent flag only applies to the command that defines it, so it can't
+	// be used with an operation even though it was written before the flag that names it
+	for _, f := range c.Parent().LocalFlags() {
+		if f.Seen() && f.internalFlags().nonPersistent() && !areRequiredArgsWaived(f) {
+			return optionNotAvailable(f.contextName(), cmd.Name)
+		}
 	}
 
 	c.Parent().target().setInternalFlags(internalFlagDidSubcommandExecute, true)

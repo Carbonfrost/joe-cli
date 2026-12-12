@@ -112,6 +112,8 @@ const (
 	// command can be set by a sub-command.  However, when present, the NonPersistent option causes this to
 	// be treated as a usage error.  A non-persistent flag is also left out of the persistent flags of
 	// the sub-command (see Context.PersistentFlags) and is not triggered again within it.
+	// Pseudo commands are treated the same way, so a non-persistent flag only applies when
+	// the command runs without naming an operation (see PseudoCommand).
 	NonPersistent
 
 	// DisableSplitting disable splitting on commas.  This affects List arguments and flags.

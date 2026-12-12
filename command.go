@@ -771,6 +771,22 @@ func (c *Command) newSynopses() []*synopsis.Command {
 		common = func(f *Flag) bool {
 			return !slices.Contains(exits, f) && !slices.Contains(operations, f)
 		}
+
+		// Of those, only the flags that apply within the given command are listed, which
+		// depends upon NonPersistent and PersistentIn
+		commonIn = func(cmd *Command) func(*Flag) bool {
+			return func(f *Flag) bool {
+				if !common(f) {
+					return false
+				}
+				for _, op := range operations {
+					if ops, _ := pseudoOf(op); ops != nil && !ops.accepts(cmd, f) {
+						return false
+					}
+				}
+				return true
+			}
+		}
 	)
 	if expand || len(operations) > 0 {
 		args = slices.DeleteFunc(slices.Clone(args), isImplicitCommandArg)
@@ -780,7 +796,7 @@ func (c *Command) newSynopses() []*synopsis.Command {
 		ops, _ := pseudoOf(f)
 		for _, pseudo := range ops.commands {
 			// The operation takes the rest of the line, so the args of this command don't apply
-			parent := c.newSynopsisOf(nil, common)
+			parent := c.newSynopsisOf(nil, commonIn(pseudo))
 			parent.Next = &synopsis.Operation{Flag: f.synopsis(), Command: pseudo.newSynopsis()}
 			if ops.selector() {
 				parent.Next.(*synopsis.Operation).Name = pseudo.Name
@@ -801,9 +817,9 @@ func (c *Command) newSynopses() []*synopsis.Command {
 			parent.Next = sub.newSynopsis()
 			alternatives = append(alternatives, parent)
 		}
-	case len(c.Args) > 0:
+	case len(c.Args) > 0 || c.Action != nil:
 		// The command can be used without naming an operation
-		alternatives = append(alternatives, c.newSynopsisOf(c.Args, common))
+		alternatives = append(alternatives, c.newSynopsisOf(c.Args, commonIn(c)))
 	}
 
 	if len(alternatives) == 0 {

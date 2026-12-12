@@ -191,6 +191,34 @@ var _ = Describe("help screen", HelpScreen, func() {
 				},
 			},
 		}),
+		Entry("pseudo commands (non-exhaustive)", "pseudo_commands_non_exhaustive", &cli.App{
+			Name:   "dns-sd",
+			Action: func() {},
+			Flags: []*cli.Flag{
+				{Name: "verbose", Aliases: []string{"v"}, Value: cli.Bool(), Options: cli.NonPersistent},
+				{Name: "quiet", Aliases: []string{"q"}, Value: cli.Bool()},
+				{
+					Name:    "enumerate",
+					Aliases: []string{"E"},
+					Uses: cli.PseudoCommand(&cli.Command{
+						HelpText: "Enumerate registration domains",
+					}),
+				},
+				{
+					Name:    "browse",
+					Aliases: []string{"B"},
+					Uses: cli.PseudoCommand(&cli.Command{
+						HelpText: "Browse for services",
+						Args: []*cli.Arg{
+							{Name: "type", NArg: 1},
+						},
+					}),
+				},
+			},
+			Args: []*cli.Arg{
+				{Name: "name", NArg: 1},
+			},
+		}),
 	)
 })
 
