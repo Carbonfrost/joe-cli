@@ -2,7 +2,7 @@ usage: app {--help | --version} [-n] [--normal=STRING] [--config=FILE] [--verbos
            [--output=<destination>] [--level[=NUMBER]] [--tag=TAG] [--method=(get|post|patch)]
            { http-flags } { tls-flags }
 
-      --normal=STRING            
+      --normal=STRING
       --config=FILE              Loads configuration from FILEs
   -v, --verbose                  Display verbose output
       --count=COUNT              Stop after COUNT items

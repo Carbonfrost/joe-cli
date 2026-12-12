@@ -1,6 +1,6 @@
 usage: app {--help | --version} [--encoding=VALUE]
 
-      --encoding=VALUE  
+      --encoding=VALUE
 
          utf16    utf-16 encoding
          utf8     utf-8 encoding

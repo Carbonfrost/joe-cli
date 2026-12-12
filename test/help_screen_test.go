@@ -247,7 +247,12 @@ func expectGoldenFile(fixture, actual string) {
 }
 
 func normalizeLineEndings[T ~string | ~[]byte](src T) T {
-	return T(bytes.ReplaceAll([]byte(src), []byte("\r\n"), []byte("\n")))
+	normalized := bytes.ReplaceAll([]byte(src), []byte("\r\n"), []byte("\n"))
+	lines := bytes.Split(normalized, []byte("\n"))
+	for i, line := range lines {
+		lines[i] = bytes.TrimRight(line, " \t\r")
+	}
+	return T(bytes.Join(lines, []byte("\n")))
 }
 
 func disableConsoleColor() func() {

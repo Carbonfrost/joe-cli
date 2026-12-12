@@ -4,7 +4,7 @@ usage: dns-sd [--quiet] --enumerate
        dns-sd {--help | --version}
 
   -v, --verbose  
-  -q, --quiet    
+  -q, --quiet
   -h, --help     Display this help screen then exit
       --version  Print the build version then exit
 
