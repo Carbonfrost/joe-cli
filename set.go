@@ -51,10 +51,24 @@ type Binding interface {
 	LookupOption(name string) (TransformFunc, ArgCounter, BindingState, bool)
 	ResolveAlias(name string) (string, bool)
 	PositionalArgNames() []string
-	BehaviorFlags(name string) (optional bool)
+	BehaviorFlags(name string) RawBehaviorFlag
 	Numeric() string // gets the flag which handles numeric syntax
 	Reset()
 }
+
+// RawBehaviorFlag enumerates rules for how to treat flags
+type RawBehaviorFlag int
+
+const (
+	// RawBehaviorFlagOptional indicates that the value of the flag is optional
+	RawBehaviorFlagOptional = RawBehaviorFlag(1 << iota)
+
+	// RawBehaviorFlagWaivesRequiredArgs indicates that when a flag is specified and the containing
+	// command contains required args, no error is generated if those required args aren't specified.
+	// The primary use case for this bit is flags like --help or --version. The default binding
+	// sets this for flags that set the Exits bit or work as pseudo commands.
+	RawBehaviorFlagWaivesRequiredArgs
+)
 
 // BindingState defines the state of the binding operation.  This is generally *Arg or *Flag
 type BindingState interface {
@@ -392,10 +406,11 @@ Parsing:
 				}
 
 				if args.empty() {
-					if err = positionalOpts.Done(); err != nil {
+					if err = positionalOpts.Done(); err != nil && !waivesArgs(b, bindings) {
 						err = argTakerError(positionalOpts.argName(), "", err, nil)
 						return
 					}
+					err = nil
 					continue Parsing
 				}
 
@@ -521,7 +536,7 @@ Parsing:
 				return
 			}
 
-			if optional := b.BehaviorFlags(flag); optional {
+			if rawBehaviorOptionalFlag(b, flag) {
 				appendOutput(flag, []string{short, ""})
 				err = opt.Done()
 				if err != nil {
@@ -541,8 +556,36 @@ Parsing:
 		}
 	}
 
-	err = positionalOpts.Done()
+	if err = positionalOpts.Done(); err != nil && waivesArgs(b, bindings) {
+		err = nil
+	}
 	return
+}
+
+func rawBehaviorOptionalFlag(b Binding, flag string) bool {
+	behaviorFlags := b.BehaviorFlags(flag)
+	return (behaviorFlags & RawBehaviorFlagOptional) == RawBehaviorFlagOptional
+}
+
+func rawBehaviorWaivesArgs(b Binding, flag string) bool {
+	behaviorFlags := b.BehaviorFlags(flag)
+	return (behaviorFlags & RawBehaviorFlagWaivesRequiredArgs) == RawBehaviorFlagWaivesRequiredArgs
+}
+
+// waivesArgs detects whether a flag that was bound is an alternative to the usage of the
+// command, such as --help or a flag that names a pseudo command, in which case the args
+// the command requires are not needed.
+func waivesArgs(b Binding, bindings *BindingResult) bool {
+	for _, name := range bindings.names {
+		_, _, _, ok := b.LookupOption(name)
+		if !ok {
+			continue
+		}
+		if rawBehaviorWaivesArgs(b, name) {
+			return true
+		}
+	}
+	return false
 }
 
 func (s *set) parse(args argList, flags RawParseFlag) error {
@@ -603,11 +646,16 @@ func (b *bindingImpl) ResolveAlias(name string) (string, bool) {
 	return "", false
 }
 
-func (b *bindingImpl) BehaviorFlags(name string) (optional bool) {
+func (b *bindingImpl) BehaviorFlags(name string) (result RawBehaviorFlag) {
 	if o, ok := b.names[name]; ok {
-		return o.internalFlags().optional()
+		if o.internalFlags().optional() {
+			result |= RawBehaviorFlagOptional
+		}
+		if areRequiredArgsWaived(o) {
+			result |= RawBehaviorFlagWaivesRequiredArgs
+		}
 	}
-	return false
+	return
 }
 
 func (b *bindingImpl) Numeric() string {

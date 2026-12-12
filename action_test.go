@@ -1951,6 +1951,39 @@ var _ = Describe("Exits", func() {
 		flag := app.Flags[0]
 		Expect(flag.Value).To(Equal(new(true)))
 	})
+
+	DescribeTable("waives the required args of the command",
+		func(arguments string) {
+			var ran bool
+			app := &cli.App{
+				Args: []*cli.Arg{{Name: "name", NArg: 2}},
+				Flags: []*cli.Flag{
+					{
+						Name:    "f",
+						Options: cli.Exits,
+						Action:  func() { ran = true },
+					},
+				},
+				Action: func() {},
+			}
+			args, _ := cli.Split("app " + arguments)
+			err := app.RunContext(context.Background(), args...)
+			Expect(err).To(Or(Not(HaveOccurred()), MatchError(ContainSubstring("exit"))))
+			Expect(ran).To(BeTrue())
+		},
+		Entry("args omitted", "-f"),
+		Entry("too few args after", "-f a"),
+	)
+
+	It("does not waive the required args when not used", func() {
+		app := &cli.App{
+			Args:   []*cli.Arg{{Name: "name", NArg: 1}},
+			Flags:  []*cli.Flag{{Name: "f", Options: cli.Exits}},
+			Action: func() {},
+		}
+		err := app.RunContext(context.Background(), "app")
+		Expect(err).To(MatchError("expected argument"))
+	})
 })
 
 var _ = Describe("Trigger", func() {

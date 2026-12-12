@@ -937,6 +937,15 @@ func isPseudoFlag(f *Flag) bool {
 	return ok
 }
 
+func areRequiredArgsWaived(o option) bool {
+	if f, ok := o.(*Flag); ok {
+		// If the flag exits or is a pseudo flag, then the required args of the
+		// parent command are no longer required.
+		return f.internalFlags().exits() || isPseudoFlag(f)
+	}
+	return false
+}
+
 func executePseudoCommand(c *Context) error {
 	ops, ok := pseudoOf(c.target())
 	if !ok {

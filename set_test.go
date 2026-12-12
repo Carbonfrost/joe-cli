@@ -259,8 +259,8 @@ func (t *testFlagSet) PositionalArgNames() []string {
 	return t.args
 }
 
-func (t *testFlagSet) BehaviorFlags(name string) (optional bool) {
-	return false
+func (t *testFlagSet) BehaviorFlags(name string) cli.RawBehaviorFlag {
+	return 0
 }
 
 func (t *testFlagSet) Reset() {
