@@ -37,7 +37,7 @@ var _ = Describe("Operators", func() {
 			var yielded bool
 			notEval := operator.Not(expr.AlwaysTrue)
 
-			err := notEval.Evaluate(context.Background(), "value", func(v any) error {
+			err := notEval.Evaluate(context.Background(), "value", func(_ any) error {
 				yielded = true
 				return nil
 			})
@@ -76,7 +76,7 @@ var _ = Describe("Operators", func() {
 			})
 			notEval := operator.Not(failingEval)
 
-			err := notEval.Evaluate(context.Background(), "value", func(v any) error {
+			err := notEval.Evaluate(context.Background(), "value", func(_ any) error {
 				return nil
 			})
 
@@ -88,18 +88,18 @@ var _ = Describe("Operators", func() {
 
 		It("yields if left evaluator yields (short-circuit)", func() {
 			var leftCalled, rightCalled bool
-			left := expr.EvaluatorOf(func(c context.Context, v any, y func(any) error) error {
+			left := expr.EvaluatorOf(func(_ context.Context, v any, y func(any) error) error {
 				leftCalled = true
 				return y(v) // yields
 			})
-			right := expr.EvaluatorOf(func(c context.Context, v any, y func(any) error) error {
+			right := expr.EvaluatorOf(func(_ context.Context, v any, y func(any) error) error {
 				rightCalled = true
 				return y(v)
 			})
 
 			orEval := operator.Or(left, right)
 			var yielded bool
-			err := orEval.Evaluate(context.Background(), "value", func(v any) error {
+			err := orEval.Evaluate(context.Background(), "value", func(_ any) error {
 				yielded = true
 				return nil
 			})
@@ -112,18 +112,18 @@ var _ = Describe("Operators", func() {
 
 		It("evaluates right if left does not yield", func() {
 			var leftCalled, rightCalled bool
-			left := expr.EvaluatorOf(func(c context.Context, v any, y func(any) error) error {
+			left := expr.EvaluatorOf(func(_ context.Context, _ any, _ func(any) error) error {
 				leftCalled = true
 				return nil // does not yield
 			})
-			right := expr.EvaluatorOf(func(c context.Context, v any, y func(any) error) error {
+			right := expr.EvaluatorOf(func(_ context.Context, v any, y func(any) error) error {
 				rightCalled = true
 				return y(v) // yields
 			})
 
 			orEval := operator.Or(left, right)
 			var yielded bool
-			err := orEval.Evaluate(context.Background(), "value", func(v any) error {
+			err := orEval.Evaluate(context.Background(), "value", func(_ any) error {
 				yielded = true
 				return nil
 			})
@@ -138,7 +138,7 @@ var _ = Describe("Operators", func() {
 			orEval := operator.Or(expr.AlwaysFalse, expr.AlwaysFalse)
 			var yielded bool
 
-			err := orEval.Evaluate(context.Background(), "value", func(v any) error {
+			err := orEval.Evaluate(context.Background(), "value", func(_ any) error {
 				yielded = true
 				return nil
 			})
@@ -184,7 +184,7 @@ var _ = Describe("Operators", func() {
 			})
 			orEval := operator.Or(left, expr.AlwaysTrue)
 
-			err := orEval.Evaluate(context.Background(), "value", func(v any) error {
+			err := orEval.Evaluate(context.Background(), "value", func(_ any) error {
 				return nil
 			})
 
@@ -198,7 +198,7 @@ var _ = Describe("Operators", func() {
 			})
 			orEval := operator.Or(expr.AlwaysFalse, right)
 
-			err := orEval.Evaluate(context.Background(), "value", func(v any) error {
+			err := orEval.Evaluate(context.Background(), "value", func(_ any) error {
 				return nil
 			})
 
@@ -232,7 +232,7 @@ var _ = Describe("Operators", func() {
 			andEval := operator.And(expr.AlwaysTrue, expr.AlwaysTrue)
 			var yielded bool
 
-			err := andEval.Evaluate(context.Background(), "value", func(v any) error {
+			err := andEval.Evaluate(context.Background(), "value", func(_ any) error {
 				yielded = true
 				return nil
 			})
@@ -243,18 +243,18 @@ var _ = Describe("Operators", func() {
 
 		It("does not yield if left evaluator does not yield (short-circuit)", func() {
 			var leftCalled, rightCalled bool
-			left := expr.EvaluatorOf(func(c context.Context, v any, y func(any) error) error {
+			left := expr.EvaluatorOf(func(_ context.Context, _ any, _ func(any) error) error {
 				leftCalled = true
 				return nil // does not yield
 			})
-			right := expr.EvaluatorOf(func(c context.Context, v any, y func(any) error) error {
+			right := expr.EvaluatorOf(func(_ context.Context, v any, y func(any) error) error {
 				rightCalled = true
 				return y(v)
 			})
 
 			andEval := operator.And(left, right)
 			var yielded bool
-			err := andEval.Evaluate(context.Background(), "value", func(v any) error {
+			err := andEval.Evaluate(context.Background(), "value", func(_ any) error {
 				yielded = true
 				return nil
 			})
@@ -269,7 +269,7 @@ var _ = Describe("Operators", func() {
 			andEval := operator.And(expr.AlwaysTrue, expr.AlwaysFalse)
 			var yielded bool
 
-			err := andEval.Evaluate(context.Background(), "value", func(v any) error {
+			err := andEval.Evaluate(context.Background(), "value", func(_ any) error {
 				yielded = true
 				return nil
 			})
@@ -315,7 +315,7 @@ var _ = Describe("Operators", func() {
 			})
 			andEval := operator.And(left, expr.AlwaysTrue)
 
-			err := andEval.Evaluate(context.Background(), "value", func(v any) error {
+			err := andEval.Evaluate(context.Background(), "value", func(_ any) error {
 				return nil
 			})
 
@@ -329,7 +329,7 @@ var _ = Describe("Operators", func() {
 			})
 			andEval := operator.And(expr.AlwaysTrue, right)
 
-			err := andEval.Evaluate(context.Background(), "value", func(v any) error {
+			err := andEval.Evaluate(context.Background(), "value", func(_ any) error {
 				return nil
 			})
 

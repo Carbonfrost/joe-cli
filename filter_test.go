@@ -228,7 +228,7 @@ var _ = Describe("IfMatch", func() {
 		// Note that Defines it covered below
 		Entry("combination", targetApp, cli.AnyFlag|cli.Seen, Equal([]string{"-f"})),
 		Entry("nil matches everything", targetApp, nil, ConsistOf([]string{"-f", "<a>", "c", "p"})),
-		Entry("thunk", targetApp, cli.ContextFilterFunc(func(c *cli.Context) bool { return false }), BeEmpty()),
+		Entry("thunk", targetApp, cli.ContextFilterFunc(func(_ *cli.Context) bool { return false }), BeEmpty()),
 		Entry("nil thunk matches everything", targetApp, cli.ContextFilterFunc(nil), ConsistOf([]string{"-f", "<a>", "c", "p"})),
 		Entry("pattern", targetApp, cli.PatternFilter("c -f"), Equal([]string{"-f"})),
 		Entry("empty matches everything", targetApp, cli.PatternFilter(""), Equal([]string{"p", "c", "-f", "<a>"})),

@@ -417,7 +417,7 @@ var _ = Describe("App", func() {
 		It("will be set to the app that executes", func() {
 			var what *cli.App
 			app := &cli.App{
-				Action: func(c *cli.Context) {
+				Action: func(_ *cli.Context) {
 					what = cli.CurrentApp()
 				},
 			}
@@ -439,7 +439,7 @@ var _ = Describe("Run", func() {
 
 	It("renders message to Stderr", func() {
 		var buf bytes.Buffer
-		cli.SetOSExit(func(v int) {
+		cli.SetOSExit(func(_ int) {
 		})
 		app := &cli.App{
 			Name:   "app",

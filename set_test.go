@@ -259,7 +259,7 @@ func (t *testFlagSet) PositionalArgNames() []string {
 	return t.args
 }
 
-func (t *testFlagSet) BehaviorFlags(name string) cli.RawBehaviorFlag {
+func (t *testFlagSet) BehaviorFlags(_ string) cli.RawBehaviorFlag {
 	return 0
 }
 
@@ -284,11 +284,11 @@ func (t *testFlagSet) ResolveAlias(name string) (string, bool) {
 	return name, ok
 }
 
-func (*testFlagSet) SetOccurrenceData(name string, v any) error {
+func (*testFlagSet) SetOccurrenceData(_ string, _ any) error {
 	return nil
 }
 
-func (*testFlagSet) SetOccurrence(name string, values ...string) error {
+func (*testFlagSet) SetOccurrence(_ string, _ ...string) error {
 	return nil
 }
 

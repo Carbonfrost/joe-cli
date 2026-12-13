@@ -579,7 +579,7 @@ var _ = Describe("timings", func() {
 		var (
 			events []string
 			stub   = func(evt string) cli.ActionFunc {
-				return func(c *cli.Context) error {
+				return func(_ *cli.Context) error {
 					events = append(events, evt)
 					return nil
 				}
@@ -607,7 +607,7 @@ var _ = Describe("timings", func() {
 		var (
 			events []string
 			stub   = func(evt string) cli.ActionFunc {
-				return func(c *cli.Context) error {
+				return func(_ *cli.Context) error {
 					events = append(events, evt)
 					return nil
 				}
@@ -2942,7 +2942,7 @@ var _ = Describe("Timeout", func() {
 					Uses: cli.Timeout(),
 				},
 			},
-			Action: func(c context.Context) error {
+			Action: func(_ context.Context) error {
 				return nil
 			},
 		}
@@ -2981,7 +2981,7 @@ var _ = Describe("Timeout", func() {
 		app := &cli.App{
 			Name: "any",
 			Uses: cli.Timeout(),
-			Action: func(c context.Context) error {
+			Action: func(_ context.Context) error {
 				return nil
 			},
 		}
@@ -3049,7 +3049,7 @@ var _ = Describe("Once", func() {
 		wantErr := errors.New("action failed")
 		var calls atomic.Int32
 
-		action := cli.Once(cli.ActionOf(func(ctx context.Context) error {
+		action := cli.Once(cli.ActionOf(func(_ context.Context) error {
 			calls.Add(1)
 			return wantErr
 		}))
@@ -3072,7 +3072,7 @@ var _ = Describe("Recover", func() {
 		app := &cli.App{
 			Name:   "any",
 			Stderr: &capture,
-			Action: cli.Recover(cli.ActionFunc(func(c *cli.Context) error {
+			Action: cli.Recover(cli.ActionFunc(func(_ *cli.Context) error {
 				panic("panic in action")
 			})),
 		}
@@ -3114,7 +3114,7 @@ var _ = Describe("SuppressError", func() {
 		app := &cli.App{
 			Name:   "any",
 			Stderr: &capture,
-			Action: cli.SuppressError(cli.ActionFunc(func(c *cli.Context) error {
+			Action: cli.SuppressError(cli.ActionFunc(func(_ *cli.Context) error {
 				called = true
 				return fmt.Errorf("not me")
 			})),
@@ -3689,7 +3689,7 @@ var _ = Describe("FlagSetup", func() {
 			Args: []*cli.Arg{
 				{
 					Name: "ok",
-					Uses: cli.FlagSetup(func(f *cli.Flag) {
+					Uses: cli.FlagSetup(func(_ *cli.Flag) {
 						called = true
 					}),
 				},
@@ -3728,7 +3728,7 @@ var _ = Describe("ArgSetup", func() {
 			Flags: []*cli.Flag{
 				{
 					Name: "ok",
-					Uses: cli.ArgSetup(func(f *cli.Arg) {
+					Uses: cli.ArgSetup(func(_ *cli.Arg) {
 						called = true
 					}),
 				},
@@ -4511,7 +4511,7 @@ var _ = Describe("EachOccurrence", func() {
 	})
 
 	It("sets the value of the Flag to the last value", func() {
-		binder := func(r uint64) error {
+		binder := func(_ uint64) error {
 			return nil
 		}
 

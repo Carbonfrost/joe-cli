@@ -50,7 +50,7 @@ var _ = Describe("Compile", func() {
 							},
 							{
 								Name: "twice",
-								Evaluate: func(v any, yield func(any) error) error {
+								Evaluate: func(_ any, yield func(any) error) error {
 									captured = append(captured, "twice")
 									if err := yield("first"); err != nil {
 										return err

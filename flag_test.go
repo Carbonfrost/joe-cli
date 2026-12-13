@@ -601,7 +601,7 @@ var _ = Describe("Flag", func() {
 				Commands: []*cli.Command{
 					{
 						Name:   "sub",
-						Action: func(c *cli.Context) error { return nil },
+						Action: func(_ *cli.Context) error { return nil },
 					},
 				},
 			}
@@ -1904,7 +1904,7 @@ var _ = Describe("PseudoCommand", func() {
 								{Name: "type", NArg: 1, Action: argAction},
 								{Name: "domain", NArg: 0},
 							},
-							Action: func(c *cli.Context) error {
+							Action: func(_ *cli.Context) error {
 								return nil
 							},
 						}),

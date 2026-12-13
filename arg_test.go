@@ -633,10 +633,10 @@ var _ = Describe("OptionalArg", func() {
 type valueHasCounter struct{}
 
 func (*valueHasCounter) NewCounter() cli.ArgCounter { return argCounterImpl{} }
-func (*valueHasCounter) Set(arg string) error       { return nil }
+func (*valueHasCounter) Set(_ string) error         { return nil }
 func (*valueHasCounter) String() string             { return "" }
 
 type argCounterImpl struct{}
 
-func (argCounterImpl) Take(arg string, possibleFlag bool) error { return nil }
-func (argCounterImpl) Done() error                              { return nil }
+func (argCounterImpl) Take(_ string, _ bool) error { return nil }
+func (argCounterImpl) Done() error                 { return nil }

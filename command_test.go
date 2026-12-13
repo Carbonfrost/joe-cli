@@ -941,7 +941,7 @@ var _ = Describe("HandleCommandNotFound", func() {
 		Context("when func specifies an existing command", func() {
 
 			BeforeEach(func() {
-				fn = func(c *cli.Context, err error) (*cli.Command, error) {
+				fn = func(c *cli.Context, _ error) (*cli.Command, error) {
 					cmd, _ := c.Command().Command("exists")
 					return cmd, nil
 				}
@@ -1238,7 +1238,7 @@ var _ = Describe("ExpandCommand", func() {
 		act = new(joeclifakes.FakeAction)
 	})
 
-	aliases := func(c *cli.Context, name string) ([]string, bool) {
+	aliases := func(_ *cli.Context, name string) ([]string, bool) {
 		switch name {
 		case "co":
 			return []string{"checkout"}, true
@@ -1289,7 +1289,7 @@ var _ = Describe("ExpandCommand", func() {
 	})
 
 	It("is not expanded again", func() {
-		app := newApp(func(c *cli.Context, name string) ([]string, bool) {
+		app := newApp(func(_ *cli.Context, _ string) ([]string, bool) {
 			return []string{"co"}, true // an alias of an alias
 		})
 		err := app.RunContext(context.Background(), "app", "x")

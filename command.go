@@ -448,7 +448,7 @@ func (h OptionErrorHandler) Execute(ctx context.Context) error {
 // IgnoreRequiredOptions provides an OptionErrorHandler which causes the command
 // to ignore required flags and args.
 func IgnoreRequiredOptions() OptionErrorHandler {
-	return HandleOptionError(func(c *Context, err error) error {
+	return HandleOptionError(func(_ *Context, err error) error {
 		if pe, ok := err.(*ParseError); ok {
 			if pe.Code == ExpectedRequiredOption {
 				return nil

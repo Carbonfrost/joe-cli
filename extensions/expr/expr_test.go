@@ -1111,7 +1111,7 @@ var _ = Describe("Expr", func() {
 								{
 									Name: "expr",
 									Args: cli.Args("a", cli.String(), "b", cli.String(), "c", cli.String()),
-									Evaluate: func(c *cli.Context, in any, yield func(any) error) error {
+									Evaluate: func(c *cli.Context, in any, _ func(any) error) error {
 										fmt.Fprintf(c.Stdout, "%s%s%s%s ", in, c.String("a"), c.String("b"), c.String("c"))
 										return nil
 									},
@@ -1664,7 +1664,7 @@ var _ = Describe("Invariant", func() {
 var _ = Describe("Predicate", func() {
 
 	It("yields if true", func() {
-		ev := expr.Predicate(func(v any) bool {
+		ev := expr.Predicate(func(_ any) bool {
 			return true
 		})
 		yield := new(exprfakes.FakeYielder)
@@ -1675,7 +1675,7 @@ var _ = Describe("Predicate", func() {
 	})
 
 	It("does not yield if false", func() {
-		ev := expr.Predicate(func(v any) bool {
+		ev := expr.Predicate(func(_ any) bool {
 			return false
 		})
 		yield := new(exprfakes.FakeYielder)
@@ -1688,7 +1688,7 @@ var _ = Describe("Predicate", func() {
 var _ = Describe("PredicateContext", func() {
 
 	It("yields if true", func() {
-		ev := expr.PredicateContext(func(ctx context.Context, v any) bool {
+		ev := expr.PredicateContext(func(_ context.Context, _ any) bool {
 			return true
 		})
 		yield := new(exprfakes.FakeYielder)
@@ -1699,7 +1699,7 @@ var _ = Describe("PredicateContext", func() {
 	})
 
 	It("does not yield if false", func() {
-		ev := expr.PredicateContext(func(ctx context.Context, v any) bool {
+		ev := expr.PredicateContext(func(_ context.Context, _ any) bool {
 			return false
 		})
 		yield := new(exprfakes.FakeYielder)

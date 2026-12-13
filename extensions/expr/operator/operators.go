@@ -82,7 +82,7 @@ func Comma(left, right Evaluator) Evaluator {
 
 func (n *notEvaluator) Evaluate(c context.Context, v any, yield func(any) error) error {
 	var yielded bool
-	wrappedYield := func(val any) error {
+	wrappedYield := func(_ any) error {
 		yielded = true
 		return nil
 	}

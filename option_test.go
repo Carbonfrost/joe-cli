@@ -183,7 +183,7 @@ var _ = Describe("UseReservedOptions", func() {
 
 	It("calls corresponding actions", func() {
 		var fnCalled bool
-		fn := cli.ActionFunc(func(c *cli.Context) error {
+		fn := cli.ActionFunc(func(_ *cli.Context) error {
 			fnCalled = true
 			return nil
 		})
@@ -202,7 +202,7 @@ var _ = Describe("UseReservedOptions", func() {
 
 	It("calls corresponding composite actions", func() {
 		var fnCalled bool
-		fn2 := cli.ActionFunc(func(c *cli.Context) error {
+		fn2 := cli.ActionFunc(func(_ *cli.Context) error {
 			fnCalled = true
 			return nil
 		})

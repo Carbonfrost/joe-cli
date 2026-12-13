@@ -263,7 +263,7 @@ var _ = Describe("FactoryOf", func() {
 
 	It("can accept configuration options to return error", func() {
 		var called bool
-		_, err := provider.FactoryOf(func(o Options) any {
+		_, err := provider.FactoryOf(func(_ Options) any {
 			called = true
 			return nil
 		}, structure.ErrorUnused).New(map[string]any{

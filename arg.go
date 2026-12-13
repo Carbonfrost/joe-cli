@@ -513,14 +513,14 @@ func (o *optionContext) argHandling() ([]string, bool) {
 	return nil, false
 }
 
-func (o *optionContext) Raw(name string) []string {
+func (o *optionContext) Raw(_ string) []string {
 	if arg, ok := o.argHandling(); ok {
 		return arg
 	}
 	return o.parentLookup.Raw(o.option.name())
 }
 
-func (o *optionContext) RawOccurrences(name string) []string {
+func (o *optionContext) RawOccurrences(_ string) []string {
 	if arg, ok := o.argHandling(); ok {
 		return arg
 	}

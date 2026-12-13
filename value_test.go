@@ -814,7 +814,7 @@ type customValue struct {
 	init                   cli.Action
 }
 
-func (*customValue) Set(arg string) error      { return nil }
+func (*customValue) Set(_ string) error        { return nil }
 func (*customValue) String() string            { return "" }
 func (c *customValue) Initializer() cli.Action { return c.init }
 func (c *customValue) DisableSplitting() {

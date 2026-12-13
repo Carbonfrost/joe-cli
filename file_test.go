@@ -27,7 +27,7 @@ import (
 
 type emptyFS struct{}
 
-func (emptyFS) Open(name string) (fs.File, error) { return nil, nil }
+func (emptyFS) Open(_ string) (fs.File, error) { return nil, nil }
 
 // recordingFS records the name of every file opened, which includes the
 // directories read while walking a tree.

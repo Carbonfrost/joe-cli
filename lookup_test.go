@@ -34,7 +34,7 @@ var _ = Describe("Lookup", func() {
 				})
 
 				It("applies to LookupFunc", func() {
-					lk := cli.LookupFunc(func(k string) (any, bool) {
+					lk := cli.LookupFunc(func(_ string) (any, bool) {
 						return v, true
 					})
 					Expect(lookup(lk)).To(expected)

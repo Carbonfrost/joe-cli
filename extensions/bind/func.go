@@ -344,7 +344,7 @@ func Redirect[V any](name any, valopt ...V) cli.Action {
 func stub[T any](name any) *binder[T] {
 	return &binder[T]{
 		impliedName: name,
-		lookupValue: func(ctx *cli.Context, a any) (_ T) {
+		lookupValue: func(_ *cli.Context, _ any) (_ T) {
 			return
 		},
 	}

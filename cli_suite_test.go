@@ -42,7 +42,7 @@ func (*temperature) Synopsis() string {
 
 type boolFlag string
 
-func (*boolFlag) Set(s string) error {
+func (*boolFlag) Set(_ string) error {
 	return nil
 }
 
