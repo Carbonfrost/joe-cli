@@ -13,11 +13,8 @@ import (
 type FakeFS struct {
 	ChmodStub        func(string, fs.FileMode) error
 	chmodMutex       sync.RWMutex
-	chmodArgsForCall []struct {
-		arg1 string
-		arg2 fs.FileMode
-	}
-	chmodReturns struct {
+	chmodArgsForCall []FakeFSChmodArgs
+	chmodReturns     struct {
 		result1 error
 	}
 	chmodReturnsOnCall map[int]struct {
@@ -25,12 +22,8 @@ type FakeFS struct {
 	}
 	ChownStub        func(string, int, int) error
 	chownMutex       sync.RWMutex
-	chownArgsForCall []struct {
-		arg1 string
-		arg2 int
-		arg3 int
-	}
-	chownReturns struct {
+	chownArgsForCall []FakeFSChownArgs
+	chownReturns     struct {
 		result1 error
 	}
 	chownReturnsOnCall map[int]struct {
@@ -38,12 +31,8 @@ type FakeFS struct {
 	}
 	ChtimesStub        func(string, time.Time, time.Time) error
 	chtimesMutex       sync.RWMutex
-	chtimesArgsForCall []struct {
-		arg1 string
-		arg2 time.Time
-		arg3 time.Time
-	}
-	chtimesReturns struct {
+	chtimesArgsForCall []FakeFSChtimesArgs
+	chtimesReturns     struct {
 		result1 error
 	}
 	chtimesReturnsOnCall map[int]struct {
@@ -51,10 +40,8 @@ type FakeFS struct {
 	}
 	CreateStub        func(string) (fs.File, error)
 	createMutex       sync.RWMutex
-	createArgsForCall []struct {
-		arg1 string
-	}
-	createReturns struct {
+	createArgsForCall []FakeFSCreateArgs
+	createReturns     struct {
 		result1 fs.File
 		result2 error
 	}
@@ -64,11 +51,8 @@ type FakeFS struct {
 	}
 	MkdirStub        func(string, fs.FileMode) error
 	mkdirMutex       sync.RWMutex
-	mkdirArgsForCall []struct {
-		arg1 string
-		arg2 fs.FileMode
-	}
-	mkdirReturns struct {
+	mkdirArgsForCall []FakeFSMkdirArgs
+	mkdirReturns     struct {
 		result1 error
 	}
 	mkdirReturnsOnCall map[int]struct {
@@ -76,11 +60,8 @@ type FakeFS struct {
 	}
 	MkdirAllStub        func(string, fs.FileMode) error
 	mkdirAllMutex       sync.RWMutex
-	mkdirAllArgsForCall []struct {
-		arg1 string
-		arg2 fs.FileMode
-	}
-	mkdirAllReturns struct {
+	mkdirAllArgsForCall []FakeFSMkdirAllArgs
+	mkdirAllReturns     struct {
 		result1 error
 	}
 	mkdirAllReturnsOnCall map[int]struct {
@@ -88,10 +69,8 @@ type FakeFS struct {
 	}
 	OpenStub        func(string) (fs.File, error)
 	openMutex       sync.RWMutex
-	openArgsForCall []struct {
-		arg1 string
-	}
-	openReturns struct {
+	openArgsForCall []FakeFSOpenArgs
+	openReturns     struct {
 		result1 fs.File
 		result2 error
 	}
@@ -101,11 +80,8 @@ type FakeFS struct {
 	}
 	OpenContextStub        func(context.Context, string) (fs.File, error)
 	openContextMutex       sync.RWMutex
-	openContextArgsForCall []struct {
-		arg1 context.Context
-		arg2 string
-	}
-	openContextReturns struct {
+	openContextArgsForCall []FakeFSOpenContextArgs
+	openContextReturns     struct {
 		result1 fs.File
 		result2 error
 	}
@@ -115,12 +91,8 @@ type FakeFS struct {
 	}
 	OpenFileStub        func(string, int, fs.FileMode) (fs.File, error)
 	openFileMutex       sync.RWMutex
-	openFileArgsForCall []struct {
-		arg1 string
-		arg2 int
-		arg3 fs.FileMode
-	}
-	openFileReturns struct {
+	openFileArgsForCall []FakeFSOpenFileArgs
+	openFileReturns     struct {
 		result1 fs.File
 		result2 error
 	}
@@ -130,10 +102,8 @@ type FakeFS struct {
 	}
 	RemoveStub        func(string) error
 	removeMutex       sync.RWMutex
-	removeArgsForCall []struct {
-		arg1 string
-	}
-	removeReturns struct {
+	removeArgsForCall []FakeFSRemoveArgs
+	removeReturns     struct {
 		result1 error
 	}
 	removeReturnsOnCall map[int]struct {
@@ -141,10 +111,8 @@ type FakeFS struct {
 	}
 	RemoveAllStub        func(string) error
 	removeAllMutex       sync.RWMutex
-	removeAllArgsForCall []struct {
-		arg1 string
-	}
-	removeAllReturns struct {
+	removeAllArgsForCall []FakeFSRemoveAllArgs
+	removeAllReturns     struct {
 		result1 error
 	}
 	removeAllReturnsOnCall map[int]struct {
@@ -152,11 +120,8 @@ type FakeFS struct {
 	}
 	RenameStub        func(string, string) error
 	renameMutex       sync.RWMutex
-	renameArgsForCall []struct {
-		arg1 string
-		arg2 string
-	}
-	renameReturns struct {
+	renameArgsForCall []FakeFSRenameArgs
+	renameReturns     struct {
 		result1 error
 	}
 	renameReturnsOnCall map[int]struct {
@@ -164,10 +129,8 @@ type FakeFS struct {
 	}
 	StatStub        func(string) (fs.FileInfo, error)
 	statMutex       sync.RWMutex
-	statArgsForCall []struct {
-		arg1 string
-	}
-	statReturns struct {
+	statArgsForCall []FakeFSStatArgs
+	statReturns     struct {
 		result1 fs.FileInfo
 		result2 error
 	}
@@ -176,16 +139,90 @@ type FakeFS struct {
 		result2 error
 	}
 	invocations      map[string][][]interface{}
+	callOrder        []string
 	invocationsMutex sync.RWMutex
+}
+
+// FakeFSChmodArgs holds the arguments of one call to Chmod.
+type FakeFSChmodArgs struct {
+	Arg1 string
+	Arg2 fs.FileMode
+}
+
+// FakeFSChownArgs holds the arguments of one call to Chown.
+type FakeFSChownArgs struct {
+	Arg1 string
+	Arg2 int
+	Arg3 int
+}
+
+// FakeFSChtimesArgs holds the arguments of one call to Chtimes.
+type FakeFSChtimesArgs struct {
+	Arg1 string
+	Arg2 time.Time
+	Arg3 time.Time
+}
+
+// FakeFSCreateArgs holds the arguments of one call to Create.
+type FakeFSCreateArgs struct {
+	Arg1 string
+}
+
+// FakeFSMkdirArgs holds the arguments of one call to Mkdir.
+type FakeFSMkdirArgs struct {
+	Arg1 string
+	Arg2 fs.FileMode
+}
+
+// FakeFSMkdirAllArgs holds the arguments of one call to MkdirAll.
+type FakeFSMkdirAllArgs struct {
+	Arg1 string
+	Arg2 fs.FileMode
+}
+
+// FakeFSOpenArgs holds the arguments of one call to Open.
+type FakeFSOpenArgs struct {
+	Arg1 string
+}
+
+// FakeFSOpenContextArgs holds the arguments of one call to OpenContext.
+type FakeFSOpenContextArgs struct {
+	Arg1 context.Context
+	Arg2 string
+}
+
+// FakeFSOpenFileArgs holds the arguments of one call to OpenFile.
+type FakeFSOpenFileArgs struct {
+	Arg1 string
+	Arg2 int
+	Arg3 fs.FileMode
+}
+
+// FakeFSRemoveArgs holds the arguments of one call to Remove.
+type FakeFSRemoveArgs struct {
+	Arg1 string
+}
+
+// FakeFSRemoveAllArgs holds the arguments of one call to RemoveAll.
+type FakeFSRemoveAllArgs struct {
+	Arg1 string
+}
+
+// FakeFSRenameArgs holds the arguments of one call to Rename.
+type FakeFSRenameArgs struct {
+	Arg1 string
+	Arg2 string
+}
+
+// FakeFSStatArgs holds the arguments of one call to Stat.
+type FakeFSStatArgs struct {
+	Arg1 string
 }
 
 func (fake *FakeFS) Chmod(arg1 string, arg2 fs.FileMode) error {
 	fake.chmodMutex.Lock()
 	ret, specificReturn := fake.chmodReturnsOnCall[len(fake.chmodArgsForCall)]
-	fake.chmodArgsForCall = append(fake.chmodArgsForCall, struct {
-		arg1 string
-		arg2 fs.FileMode
-	}{arg1, arg2})
+	fake.chmodArgsForCall = append(fake.chmodArgsForCall, FakeFSChmodArgs{arg1, arg2})
 	stub := fake.ChmodStub
 	fakeReturns := fake.chmodReturns
 	fake.recordInvocation("Chmod", []interface{}{arg1, arg2})
@@ -215,7 +252,15 @@ func (fake *FakeFS) ChmodArgsForCall(i int) (string, fs.FileMode) {
 	fake.chmodMutex.RLock()
 	defer fake.chmodMutex.RUnlock()
 	argsForCall := fake.chmodArgsForCall[i]
-	return argsForCall.arg1, argsForCall.arg2
+	return argsForCall.Arg1, argsForCall.Arg2
+}
+
+func (fake *FakeFS) ChmodArgs() []FakeFSChmodArgs {
+	fake.chmodMutex.RLock()
+	defer fake.chmodMutex.RUnlock()
+	args := make([]FakeFSChmodArgs, len(fake.chmodArgsForCall))
+	copy(args, fake.chmodArgsForCall)
+	return args
 }
 
 func (fake *FakeFS) ChmodReturns(result1 error) {
@@ -244,11 +289,7 @@ func (fake *FakeFS) ChmodReturnsOnCall(i int, result1 error) {
 func (fake *FakeFS) Chown(arg1 string, arg2 int, arg3 int) error {
 	fake.chownMutex.Lock()
 	ret, specificReturn := fake.chownReturnsOnCall[len(fake.chownArgsForCall)]
-	fake.chownArgsForCall = append(fake.chownArgsForCall, struct {
-		arg1 string
-		arg2 int
-		arg3 int
-	}{arg1, arg2, arg3})
+	fake.chownArgsForCall = append(fake.chownArgsForCall, FakeFSChownArgs{arg1, arg2, arg3})
 	stub := fake.ChownStub
 	fakeReturns := fake.chownReturns
 	fake.recordInvocation("Chown", []interface{}{arg1, arg2, arg3})
@@ -278,7 +319,15 @@ func (fake *FakeFS) ChownArgsForCall(i int) (string, int, int) {
 	fake.chownMutex.RLock()
 	defer fake.chownMutex.RUnlock()
 	argsForCall := fake.chownArgsForCall[i]
-	return argsForCall.arg1, argsForCall.arg2, argsForCall.arg3
+	return argsForCall.Arg1, argsForCall.Arg2, argsForCall.Arg3
+}
+
+func (fake *FakeFS) ChownArgs() []FakeFSChownArgs {
+	fake.chownMutex.RLock()
+	defer fake.chownMutex.RUnlock()
+	args := make([]FakeFSChownArgs, len(fake.chownArgsForCall))
+	copy(args, fake.chownArgsForCall)
+	return args
 }
 
 func (fake *FakeFS) ChownReturns(result1 error) {
@@ -307,11 +356,7 @@ func (fake *FakeFS) ChownReturnsOnCall(i int, result1 error) {
 func (fake *FakeFS) Chtimes(arg1 string, arg2 time.Time, arg3 time.Time) error {
 	fake.chtimesMutex.Lock()
 	ret, specificReturn := fake.chtimesReturnsOnCall[len(fake.chtimesArgsForCall)]
-	fake.chtimesArgsForCall = append(fake.chtimesArgsForCall, struct {
-		arg1 string
-		arg2 time.Time
-		arg3 time.Time
-	}{arg1, arg2, arg3})
+	fake.chtimesArgsForCall = append(fake.chtimesArgsForCall, FakeFSChtimesArgs{arg1, arg2, arg3})
 	stub := fake.ChtimesStub
 	fakeReturns := fake.chtimesReturns
 	fake.recordInvocation("Chtimes", []interface{}{arg1, arg2, arg3})
@@ -341,7 +386,15 @@ func (fake *FakeFS) ChtimesArgsForCall(i int) (string, time.Time, time.Time) {
 	fake.chtimesMutex.RLock()
 	defer fake.chtimesMutex.RUnlock()
 	argsForCall := fake.chtimesArgsForCall[i]
-	return argsForCall.arg1, argsForCall.arg2, argsForCall.arg3
+	return argsForCall.Arg1, argsForCall.Arg2, argsForCall.Arg3
+}
+
+func (fake *FakeFS) ChtimesArgs() []FakeFSChtimesArgs {
+	fake.chtimesMutex.RLock()
+	defer fake.chtimesMutex.RUnlock()
+	args := make([]FakeFSChtimesArgs, len(fake.chtimesArgsForCall))
+	copy(args, fake.chtimesArgsForCall)
+	return args
 }
 
 func (fake *FakeFS) ChtimesReturns(result1 error) {
@@ -370,9 +423,7 @@ func (fake *FakeFS) ChtimesReturnsOnCall(i int, result1 error) {
 func (fake *FakeFS) Create(arg1 string) (fs.File, error) {
 	fake.createMutex.Lock()
 	ret, specificReturn := fake.createReturnsOnCall[len(fake.createArgsForCall)]
-	fake.createArgsForCall = append(fake.createArgsForCall, struct {
-		arg1 string
-	}{arg1})
+	fake.createArgsForCall = append(fake.createArgsForCall, FakeFSCreateArgs{arg1})
 	stub := fake.CreateStub
 	fakeReturns := fake.createReturns
 	fake.recordInvocation("Create", []interface{}{arg1})
@@ -402,7 +453,15 @@ func (fake *FakeFS) CreateArgsForCall(i int) string {
 	fake.createMutex.RLock()
 	defer fake.createMutex.RUnlock()
 	argsForCall := fake.createArgsForCall[i]
-	return argsForCall.arg1
+	return argsForCall.Arg1
+}
+
+func (fake *FakeFS) CreateArgs() []FakeFSCreateArgs {
+	fake.createMutex.RLock()
+	defer fake.createMutex.RUnlock()
+	args := make([]FakeFSCreateArgs, len(fake.createArgsForCall))
+	copy(args, fake.createArgsForCall)
+	return args
 }
 
 func (fake *FakeFS) CreateReturns(result1 fs.File, result2 error) {
@@ -434,10 +493,7 @@ func (fake *FakeFS) CreateReturnsOnCall(i int, result1 fs.File, result2 error) {
 func (fake *FakeFS) Mkdir(arg1 string, arg2 fs.FileMode) error {
 	fake.mkdirMutex.Lock()
 	ret, specificReturn := fake.mkdirReturnsOnCall[len(fake.mkdirArgsForCall)]
-	fake.mkdirArgsForCall = append(fake.mkdirArgsForCall, struct {
-		arg1 string
-		arg2 fs.FileMode
-	}{arg1, arg2})
+	fake.mkdirArgsForCall = append(fake.mkdirArgsForCall, FakeFSMkdirArgs{arg1, arg2})
 	stub := fake.MkdirStub
 	fakeReturns := fake.mkdirReturns
 	fake.recordInvocation("Mkdir", []interface{}{arg1, arg2})
@@ -467,7 +523,15 @@ func (fake *FakeFS) MkdirArgsForCall(i int) (string, fs.FileMode) {
 	fake.mkdirMutex.RLock()
 	defer fake.mkdirMutex.RUnlock()
 	argsForCall := fake.mkdirArgsForCall[i]
-	return argsForCall.arg1, argsForCall.arg2
+	return argsForCall.Arg1, argsForCall.Arg2
+}
+
+func (fake *FakeFS) MkdirArgs() []FakeFSMkdirArgs {
+	fake.mkdirMutex.RLock()
+	defer fake.mkdirMutex.RUnlock()
+	args := make([]FakeFSMkdirArgs, len(fake.mkdirArgsForCall))
+	copy(args, fake.mkdirArgsForCall)
+	return args
 }
 
 func (fake *FakeFS) MkdirReturns(result1 error) {
@@ -496,10 +560,7 @@ func (fake *FakeFS) MkdirReturnsOnCall(i int, result1 error) {
 func (fake *FakeFS) MkdirAll(arg1 string, arg2 fs.FileMode) error {
 	fake.mkdirAllMutex.Lock()
 	ret, specificReturn := fake.mkdirAllReturnsOnCall[len(fake.mkdirAllArgsForCall)]
-	fake.mkdirAllArgsForCall = append(fake.mkdirAllArgsForCall, struct {
-		arg1 string
-		arg2 fs.FileMode
-	}{arg1, arg2})
+	fake.mkdirAllArgsForCall = append(fake.mkdirAllArgsForCall, FakeFSMkdirAllArgs{arg1, arg2})
 	stub := fake.MkdirAllStub
 	fakeReturns := fake.mkdirAllReturns
 	fake.recordInvocation("MkdirAll", []interface{}{arg1, arg2})
@@ -529,7 +590,15 @@ func (fake *FakeFS) MkdirAllArgsForCall(i int) (string, fs.FileMode) {
 	fake.mkdirAllMutex.RLock()
 	defer fake.mkdirAllMutex.RUnlock()
 	argsForCall := fake.mkdirAllArgsForCall[i]
-	return argsForCall.arg1, argsForCall.arg2
+	return argsForCall.Arg1, argsForCall.Arg2
+}
+
+func (fake *FakeFS) MkdirAllArgs() []FakeFSMkdirAllArgs {
+	fake.mkdirAllMutex.RLock()
+	defer fake.mkdirAllMutex.RUnlock()
+	args := make([]FakeFSMkdirAllArgs, len(fake.mkdirAllArgsForCall))
+	copy(args, fake.mkdirAllArgsForCall)
+	return args
 }
 
 func (fake *FakeFS) MkdirAllReturns(result1 error) {
@@ -558,9 +627,7 @@ func (fake *FakeFS) MkdirAllReturnsOnCall(i int, result1 error) {
 func (fake *FakeFS) Open(arg1 string) (fs.File, error) {
 	fake.openMutex.Lock()
 	ret, specificReturn := fake.openReturnsOnCall[len(fake.openArgsForCall)]
-	fake.openArgsForCall = append(fake.openArgsForCall, struct {
-		arg1 string
-	}{arg1})
+	fake.openArgsForCall = append(fake.openArgsForCall, FakeFSOpenArgs{arg1})
 	stub := fake.OpenStub
 	fakeReturns := fake.openReturns
 	fake.recordInvocation("Open", []interface{}{arg1})
@@ -590,7 +657,15 @@ func (fake *FakeFS) OpenArgsForCall(i int) string {
 	fake.openMutex.RLock()
 	defer fake.openMutex.RUnlock()
 	argsForCall := fake.openArgsForCall[i]
-	return argsForCall.arg1
+	return argsForCall.Arg1
+}
+
+func (fake *FakeFS) OpenArgs() []FakeFSOpenArgs {
+	fake.openMutex.RLock()
+	defer fake.openMutex.RUnlock()
+	args := make([]FakeFSOpenArgs, len(fake.openArgsForCall))
+	copy(args, fake.openArgsForCall)
+	return args
 }
 
 func (fake *FakeFS) OpenReturns(result1 fs.File, result2 error) {
@@ -622,10 +697,7 @@ func (fake *FakeFS) OpenReturnsOnCall(i int, result1 fs.File, result2 error) {
 func (fake *FakeFS) OpenContext(arg1 context.Context, arg2 string) (fs.File, error) {
 	fake.openContextMutex.Lock()
 	ret, specificReturn := fake.openContextReturnsOnCall[len(fake.openContextArgsForCall)]
-	fake.openContextArgsForCall = append(fake.openContextArgsForCall, struct {
-		arg1 context.Context
-		arg2 string
-	}{arg1, arg2})
+	fake.openContextArgsForCall = append(fake.openContextArgsForCall, FakeFSOpenContextArgs{arg1, arg2})
 	stub := fake.OpenContextStub
 	fakeReturns := fake.openContextReturns
 	fake.recordInvocation("OpenContext", []interface{}{arg1, arg2})
@@ -655,7 +727,15 @@ func (fake *FakeFS) OpenContextArgsForCall(i int) (context.Context, string) {
 	fake.openContextMutex.RLock()
 	defer fake.openContextMutex.RUnlock()
 	argsForCall := fake.openContextArgsForCall[i]
-	return argsForCall.arg1, argsForCall.arg2
+	return argsForCall.Arg1, argsForCall.Arg2
+}
+
+func (fake *FakeFS) OpenContextArgs() []FakeFSOpenContextArgs {
+	fake.openContextMutex.RLock()
+	defer fake.openContextMutex.RUnlock()
+	args := make([]FakeFSOpenContextArgs, len(fake.openContextArgsForCall))
+	copy(args, fake.openContextArgsForCall)
+	return args
 }
 
 func (fake *FakeFS) OpenContextReturns(result1 fs.File, result2 error) {
@@ -687,11 +767,7 @@ func (fake *FakeFS) OpenContextReturnsOnCall(i int, result1 fs.File, result2 err
 func (fake *FakeFS) OpenFile(arg1 string, arg2 int, arg3 fs.FileMode) (fs.File, error) {
 	fake.openFileMutex.Lock()
 	ret, specificReturn := fake.openFileReturnsOnCall[len(fake.openFileArgsForCall)]
-	fake.openFileArgsForCall = append(fake.openFileArgsForCall, struct {
-		arg1 string
-		arg2 int
-		arg3 fs.FileMode
-	}{arg1, arg2, arg3})
+	fake.openFileArgsForCall = append(fake.openFileArgsForCall, FakeFSOpenFileArgs{arg1, arg2, arg3})
 	stub := fake.OpenFileStub
 	fakeReturns := fake.openFileReturns
 	fake.recordInvocation("OpenFile", []interface{}{arg1, arg2, arg3})
@@ -721,7 +797,15 @@ func (fake *FakeFS) OpenFileArgsForCall(i int) (string, int, fs.FileMode) {
 	fake.openFileMutex.RLock()
 	defer fake.openFileMutex.RUnlock()
 	argsForCall := fake.openFileArgsForCall[i]
-	return argsForCall.arg1, argsForCall.arg2, argsForCall.arg3
+	return argsForCall.Arg1, argsForCall.Arg2, argsForCall.Arg3
+}
+
+func (fake *FakeFS) OpenFileArgs() []FakeFSOpenFileArgs {
+	fake.openFileMutex.RLock()
+	defer fake.openFileMutex.RUnlock()
+	args := make([]FakeFSOpenFileArgs, len(fake.openFileArgsForCall))
+	copy(args, fake.openFileArgsForCall)
+	return args
 }
 
 func (fake *FakeFS) OpenFileReturns(result1 fs.File, result2 error) {
@@ -753,9 +837,7 @@ func (fake *FakeFS) OpenFileReturnsOnCall(i int, result1 fs.File, result2 error)
 func (fake *FakeFS) Remove(arg1 string) error {
 	fake.removeMutex.Lock()
 	ret, specificReturn := fake.removeReturnsOnCall[len(fake.removeArgsForCall)]
-	fake.removeArgsForCall = append(fake.removeArgsForCall, struct {
-		arg1 string
-	}{arg1})
+	fake.removeArgsForCall = append(fake.removeArgsForCall, FakeFSRemoveArgs{arg1})
 	stub := fake.RemoveStub
 	fakeReturns := fake.removeReturns
 	fake.recordInvocation("Remove", []interface{}{arg1})
@@ -785,7 +867,15 @@ func (fake *FakeFS) RemoveArgsForCall(i int) string {
 	fake.removeMutex.RLock()
 	defer fake.removeMutex.RUnlock()
 	argsForCall := fake.removeArgsForCall[i]
-	return argsForCall.arg1
+	return argsForCall.Arg1
+}
+
+func (fake *FakeFS) RemoveArgs() []FakeFSRemoveArgs {
+	fake.removeMutex.RLock()
+	defer fake.removeMutex.RUnlock()
+	args := make([]FakeFSRemoveArgs, len(fake.removeArgsForCall))
+	copy(args, fake.removeArgsForCall)
+	return args
 }
 
 func (fake *FakeFS) RemoveReturns(result1 error) {
@@ -814,9 +904,7 @@ func (fake *FakeFS) RemoveReturnsOnCall(i int, result1 error) {
 func (fake *FakeFS) RemoveAll(arg1 string) error {
 	fake.removeAllMutex.Lock()
 	ret, specificReturn := fake.removeAllReturnsOnCall[len(fake.removeAllArgsForCall)]
-	fake.removeAllArgsForCall = append(fake.removeAllArgsForCall, struct {
-		arg1 string
-	}{arg1})
+	fake.removeAllArgsForCall = append(fake.removeAllArgsForCall, FakeFSRemoveAllArgs{arg1})
 	stub := fake.RemoveAllStub
 	fakeReturns := fake.removeAllReturns
 	fake.recordInvocation("RemoveAll", []interface{}{arg1})
@@ -846,7 +934,15 @@ func (fake *FakeFS) RemoveAllArgsForCall(i int) string {
 	fake.removeAllMutex.RLock()
 	defer fake.removeAllMutex.RUnlock()
 	argsForCall := fake.removeAllArgsForCall[i]
-	return argsForCall.arg1
+	return argsForCall.Arg1
+}
+
+func (fake *FakeFS) RemoveAllArgs() []FakeFSRemoveAllArgs {
+	fake.removeAllMutex.RLock()
+	defer fake.removeAllMutex.RUnlock()
+	args := make([]FakeFSRemoveAllArgs, len(fake.removeAllArgsForCall))
+	copy(args, fake.removeAllArgsForCall)
+	return args
 }
 
 func (fake *FakeFS) RemoveAllReturns(result1 error) {
@@ -875,10 +971,7 @@ func (fake *FakeFS) RemoveAllReturnsOnCall(i int, result1 error) {
 func (fake *FakeFS) Rename(arg1 string, arg2 string) error {
 	fake.renameMutex.Lock()
 	ret, specificReturn := fake.renameReturnsOnCall[len(fake.renameArgsForCall)]
-	fake.renameArgsForCall = append(fake.renameArgsForCall, struct {
-		arg1 string
-		arg2 string
-	}{arg1, arg2})
+	fake.renameArgsForCall = append(fake.renameArgsForCall, FakeFSRenameArgs{arg1, arg2})
 	stub := fake.RenameStub
 	fakeReturns := fake.renameReturns
 	fake.recordInvocation("Rename", []interface{}{arg1, arg2})
@@ -908,7 +1001,15 @@ func (fake *FakeFS) RenameArgsForCall(i int) (string, string) {
 	fake.renameMutex.RLock()
 	defer fake.renameMutex.RUnlock()
 	argsForCall := fake.renameArgsForCall[i]
-	return argsForCall.arg1, argsForCall.arg2
+	return argsForCall.Arg1, argsForCall.Arg2
+}
+
+func (fake *FakeFS) RenameArgs() []FakeFSRenameArgs {
+	fake.renameMutex.RLock()
+	defer fake.renameMutex.RUnlock()
+	args := make([]FakeFSRenameArgs, len(fake.renameArgsForCall))
+	copy(args, fake.renameArgsForCall)
+	return args
 }
 
 func (fake *FakeFS) RenameReturns(result1 error) {
@@ -937,9 +1038,7 @@ func (fake *FakeFS) RenameReturnsOnCall(i int, result1 error) {
 func (fake *FakeFS) Stat(arg1 string) (fs.FileInfo, error) {
 	fake.statMutex.Lock()
 	ret, specificReturn := fake.statReturnsOnCall[len(fake.statArgsForCall)]
-	fake.statArgsForCall = append(fake.statArgsForCall, struct {
-		arg1 string
-	}{arg1})
+	fake.statArgsForCall = append(fake.statArgsForCall, FakeFSStatArgs{arg1})
 	stub := fake.StatStub
 	fakeReturns := fake.statReturns
 	fake.recordInvocation("Stat", []interface{}{arg1})
@@ -969,7 +1068,15 @@ func (fake *FakeFS) StatArgsForCall(i int) string {
 	fake.statMutex.RLock()
 	defer fake.statMutex.RUnlock()
 	argsForCall := fake.statArgsForCall[i]
-	return argsForCall.arg1
+	return argsForCall.Arg1
+}
+
+func (fake *FakeFS) StatArgs() []FakeFSStatArgs {
+	fake.statMutex.RLock()
+	defer fake.statMutex.RUnlock()
+	args := make([]FakeFSStatArgs, len(fake.statArgsForCall))
+	copy(args, fake.statArgsForCall)
+	return args
 }
 
 func (fake *FakeFS) StatReturns(result1 fs.FileInfo, result2 error) {
@@ -1008,9 +1115,18 @@ func (fake *FakeFS) Invocations() map[string][][]interface{} {
 	return copiedInvocations
 }
 
+func (fake *FakeFS) CallOrder() []string {
+	fake.invocationsMutex.RLock()
+	defer fake.invocationsMutex.RUnlock()
+	order := make([]string, len(fake.callOrder))
+	copy(order, fake.callOrder)
+	return order
+}
+
 func (fake *FakeFS) recordInvocation(key string, args []interface{}) {
 	fake.invocationsMutex.Lock()
 	defer fake.invocationsMutex.Unlock()
+	fake.callOrder = append(fake.callOrder, key)
 	if fake.invocations == nil {
 		fake.invocations = map[string][][]interface{}{}
 	}

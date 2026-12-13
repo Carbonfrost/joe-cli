@@ -11,10 +11,8 @@ import (
 type FakeBinder[T any] struct {
 	BindStub        func(context.Context) (T, error)
 	bindMutex       sync.RWMutex
-	bindArgsForCall []struct {
-		arg1 context.Context
-	}
-	bindReturns struct {
+	bindArgsForCall []FakeBinderBindArgs[T]
+	bindReturns     struct {
 		result1 T
 		result2 error
 	}
@@ -23,15 +21,19 @@ type FakeBinder[T any] struct {
 		result2 error
 	}
 	invocations      map[string][][]interface{}
+	callOrder        []string
 	invocationsMutex sync.RWMutex
+}
+
+// FakeBinderBindArgs holds the arguments of one call to Bind.
+type FakeBinderBindArgs[T any] struct {
+	Arg1 context.Context
 }
 
 func (fake *FakeBinder[T]) Bind(arg1 context.Context) (T, error) {
 	fake.bindMutex.Lock()
 	ret, specificReturn := fake.bindReturnsOnCall[len(fake.bindArgsForCall)]
-	fake.bindArgsForCall = append(fake.bindArgsForCall, struct {
-		arg1 context.Context
-	}{arg1})
+	fake.bindArgsForCall = append(fake.bindArgsForCall, FakeBinderBindArgs[T]{arg1})
 	stub := fake.BindStub
 	fakeReturns := fake.bindReturns
 	fake.recordInvocation("Bind", []interface{}{arg1})
@@ -61,7 +63,15 @@ func (fake *FakeBinder[T]) BindArgsForCall(i int) context.Context {
 	fake.bindMutex.RLock()
 	defer fake.bindMutex.RUnlock()
 	argsForCall := fake.bindArgsForCall[i]
-	return argsForCall.arg1
+	return argsForCall.Arg1
+}
+
+func (fake *FakeBinder[T]) BindArgs() []FakeBinderBindArgs[T] {
+	fake.bindMutex.RLock()
+	defer fake.bindMutex.RUnlock()
+	args := make([]FakeBinderBindArgs[T], len(fake.bindArgsForCall))
+	copy(args, fake.bindArgsForCall)
+	return args
 }
 
 func (fake *FakeBinder[T]) BindReturns(result1 T, result2 error) {
@@ -100,9 +110,18 @@ func (fake *FakeBinder[T]) Invocations() map[string][][]interface{} {
 	return copiedInvocations
 }
 
+func (fake *FakeBinder[T]) CallOrder() []string {
+	fake.invocationsMutex.RLock()
+	defer fake.invocationsMutex.RUnlock()
+	order := make([]string, len(fake.callOrder))
+	copy(order, fake.callOrder)
+	return order
+}
+
 func (fake *FakeBinder[T]) recordInvocation(key string, args []interface{}) {
 	fake.invocationsMutex.Lock()
 	defer fake.invocationsMutex.Unlock()
+	fake.callOrder = append(fake.callOrder, key)
 	if fake.invocations == nil {
 		fake.invocations = map[string][][]interface{}{}
 	}
@@ -112,4 +131,6 @@ func (fake *FakeBinder[T]) recordInvocation(key string, args []interface{}) {
 	fake.invocations[key] = append(fake.invocations[key], args)
 }
 
-var _ bind.Binder[any] = new(FakeBinder[any])
+func _[T any]() {
+	var _ bind.Binder[T] = new(FakeBinder[T])
+}

@@ -10,10 +10,8 @@ import (
 type FakeWriter struct {
 	BoldStub        func(...any) (int, error)
 	boldMutex       sync.RWMutex
-	boldArgsForCall []struct {
-		arg1 []any
-	}
-	boldReturns struct {
+	boldArgsForCall []FakeWriterBoldArgs
+	boldReturns     struct {
 		result1 int
 		result2 error
 	}
@@ -21,56 +19,40 @@ type FakeWriter struct {
 		result1 int
 		result2 error
 	}
-	ClearStyleStub        func(cli.Style)
-	clearStyleMutex       sync.RWMutex
-	clearStyleArgsForCall []struct {
-		arg1 cli.Style
-	}
+	ClearStyleStub          func(cli.Style)
+	clearStyleMutex         sync.RWMutex
+	clearStyleArgsForCall   []FakeWriterClearStyleArgs
 	ColorCapableStub        func() bool
 	colorCapableMutex       sync.RWMutex
-	colorCapableArgsForCall []struct {
-	}
-	colorCapableReturns struct {
+	colorCapableArgsForCall []struct{}
+	colorCapableReturns     struct {
 		result1 bool
 	}
 	colorCapableReturnsOnCall map[int]struct {
 		result1 bool
 	}
-	ResetStub        func()
-	resetMutex       sync.RWMutex
-	resetArgsForCall []struct {
-	}
+	ResetStub                    func()
+	resetMutex                   sync.RWMutex
+	resetArgsForCall             []struct{}
 	ResetColorCapableStub        func()
 	resetColorCapableMutex       sync.RWMutex
-	resetColorCapableArgsForCall []struct {
-	}
-	SetBackgroundStub        func(cli.Color)
-	setBackgroundMutex       sync.RWMutex
-	setBackgroundArgsForCall []struct {
-		arg1 cli.Color
-	}
-	SetColorCapableStub        func(bool)
-	setColorCapableMutex       sync.RWMutex
-	setColorCapableArgsForCall []struct {
-		arg1 bool
-	}
-	SetForegroundStub        func(cli.Color)
-	setForegroundMutex       sync.RWMutex
-	setForegroundArgsForCall []struct {
-		arg1 cli.Color
-	}
-	SetStyleStub        func(cli.Style)
-	setStyleMutex       sync.RWMutex
-	setStyleArgsForCall []struct {
-		arg1 cli.Style
-	}
-	StyledStub        func(cli.Style, ...any) (int, error)
-	styledMutex       sync.RWMutex
-	styledArgsForCall []struct {
-		arg1 cli.Style
-		arg2 []any
-	}
-	styledReturns struct {
+	resetColorCapableArgsForCall []struct{}
+	SetBackgroundStub            func(cli.Color)
+	setBackgroundMutex           sync.RWMutex
+	setBackgroundArgsForCall     []FakeWriterSetBackgroundArgs
+	SetColorCapableStub          func(bool)
+	setColorCapableMutex         sync.RWMutex
+	setColorCapableArgsForCall   []FakeWriterSetColorCapableArgs
+	SetForegroundStub            func(cli.Color)
+	setForegroundMutex           sync.RWMutex
+	setForegroundArgsForCall     []FakeWriterSetForegroundArgs
+	SetStyleStub                 func(cli.Style)
+	setStyleMutex                sync.RWMutex
+	setStyleArgsForCall          []FakeWriterSetStyleArgs
+	StyledStub                   func(cli.Style, ...any) (int, error)
+	styledMutex                  sync.RWMutex
+	styledArgsForCall            []FakeWriterStyledArgs
+	styledReturns                struct {
 		result1 int
 		result2 error
 	}
@@ -80,10 +62,8 @@ type FakeWriter struct {
 	}
 	UnderlineStub        func(...any) (int, error)
 	underlineMutex       sync.RWMutex
-	underlineArgsForCall []struct {
-		arg1 []any
-	}
-	underlineReturns struct {
+	underlineArgsForCall []FakeWriterUnderlineArgs
+	underlineReturns     struct {
 		result1 int
 		result2 error
 	}
@@ -93,10 +73,8 @@ type FakeWriter struct {
 	}
 	WriteStub        func([]byte) (int, error)
 	writeMutex       sync.RWMutex
-	writeArgsForCall []struct {
-		arg1 []byte
-	}
-	writeReturns struct {
+	writeArgsForCall []FakeWriterWriteArgs
+	writeReturns     struct {
 		result1 int
 		result2 error
 	}
@@ -106,10 +84,8 @@ type FakeWriter struct {
 	}
 	WriteStringStub        func(string) (int, error)
 	writeStringMutex       sync.RWMutex
-	writeStringArgsForCall []struct {
-		arg1 string
-	}
-	writeStringReturns struct {
+	writeStringArgsForCall []FakeWriterWriteStringArgs
+	writeStringReturns     struct {
 		result1 int
 		result2 error
 	}
@@ -118,18 +94,73 @@ type FakeWriter struct {
 		result2 error
 	}
 	invocations      map[string][][]interface{}
+	callOrder        []string
 	invocationsMutex sync.RWMutex
 }
 
+// FakeWriterBoldArgs holds the arguments of one call to Bold.
+type FakeWriterBoldArgs struct {
+	Arg1 []any
+}
+
+// FakeWriterClearStyleArgs holds the arguments of one call to ClearStyle.
+type FakeWriterClearStyleArgs struct {
+	Arg1 cli.Style
+}
+
+// FakeWriterSetBackgroundArgs holds the arguments of one call to SetBackground.
+type FakeWriterSetBackgroundArgs struct {
+	Arg1 cli.Color
+}
+
+// FakeWriterSetColorCapableArgs holds the arguments of one call to SetColorCapable.
+type FakeWriterSetColorCapableArgs struct {
+	Arg1 bool
+}
+
+// FakeWriterSetForegroundArgs holds the arguments of one call to SetForeground.
+type FakeWriterSetForegroundArgs struct {
+	Arg1 cli.Color
+}
+
+// FakeWriterSetStyleArgs holds the arguments of one call to SetStyle.
+type FakeWriterSetStyleArgs struct {
+	Arg1 cli.Style
+}
+
+// FakeWriterStyledArgs holds the arguments of one call to Styled.
+type FakeWriterStyledArgs struct {
+	Arg1 cli.Style
+	Arg2 []any
+}
+
+// FakeWriterUnderlineArgs holds the arguments of one call to Underline.
+type FakeWriterUnderlineArgs struct {
+	Arg1 []any
+}
+
+// FakeWriterWriteArgs holds the arguments of one call to Write.
+type FakeWriterWriteArgs struct {
+	Arg1 []byte
+}
+
+// FakeWriterWriteStringArgs holds the arguments of one call to WriteString.
+type FakeWriterWriteStringArgs struct {
+	Arg1 string
+}
+
 func (fake *FakeWriter) Bold(arg1 ...any) (int, error) {
+	var arg1Copy []any
+	if arg1 != nil {
+		arg1Copy = make([]any, len(arg1))
+		copy(arg1Copy, arg1)
+	}
 	fake.boldMutex.Lock()
 	ret, specificReturn := fake.boldReturnsOnCall[len(fake.boldArgsForCall)]
-	fake.boldArgsForCall = append(fake.boldArgsForCall, struct {
-		arg1 []any
-	}{arg1})
+	fake.boldArgsForCall = append(fake.boldArgsForCall, FakeWriterBoldArgs{arg1Copy})
 	stub := fake.BoldStub
 	fakeReturns := fake.boldReturns
-	fake.recordInvocation("Bold", []interface{}{arg1})
+	fake.recordInvocation("Bold", []interface{}{arg1Copy})
 	fake.boldMutex.Unlock()
 	if stub != nil {
 		return stub(arg1...)
@@ -156,7 +187,15 @@ func (fake *FakeWriter) BoldArgsForCall(i int) []any {
 	fake.boldMutex.RLock()
 	defer fake.boldMutex.RUnlock()
 	argsForCall := fake.boldArgsForCall[i]
-	return argsForCall.arg1
+	return argsForCall.Arg1
+}
+
+func (fake *FakeWriter) BoldArgs() []FakeWriterBoldArgs {
+	fake.boldMutex.RLock()
+	defer fake.boldMutex.RUnlock()
+	args := make([]FakeWriterBoldArgs, len(fake.boldArgsForCall))
+	copy(args, fake.boldArgsForCall)
+	return args
 }
 
 func (fake *FakeWriter) BoldReturns(result1 int, result2 error) {
@@ -187,14 +226,12 @@ func (fake *FakeWriter) BoldReturnsOnCall(i int, result1 int, result2 error) {
 
 func (fake *FakeWriter) ClearStyle(arg1 cli.Style) {
 	fake.clearStyleMutex.Lock()
-	fake.clearStyleArgsForCall = append(fake.clearStyleArgsForCall, struct {
-		arg1 cli.Style
-	}{arg1})
+	fake.clearStyleArgsForCall = append(fake.clearStyleArgsForCall, FakeWriterClearStyleArgs{arg1})
 	stub := fake.ClearStyleStub
 	fake.recordInvocation("ClearStyle", []interface{}{arg1})
 	fake.clearStyleMutex.Unlock()
 	if stub != nil {
-		fake.ClearStyleStub(arg1)
+		stub(arg1)
 	}
 }
 
@@ -214,14 +251,21 @@ func (fake *FakeWriter) ClearStyleArgsForCall(i int) cli.Style {
 	fake.clearStyleMutex.RLock()
 	defer fake.clearStyleMutex.RUnlock()
 	argsForCall := fake.clearStyleArgsForCall[i]
-	return argsForCall.arg1
+	return argsForCall.Arg1
+}
+
+func (fake *FakeWriter) ClearStyleArgs() []FakeWriterClearStyleArgs {
+	fake.clearStyleMutex.RLock()
+	defer fake.clearStyleMutex.RUnlock()
+	args := make([]FakeWriterClearStyleArgs, len(fake.clearStyleArgsForCall))
+	copy(args, fake.clearStyleArgsForCall)
+	return args
 }
 
 func (fake *FakeWriter) ColorCapable() bool {
 	fake.colorCapableMutex.Lock()
 	ret, specificReturn := fake.colorCapableReturnsOnCall[len(fake.colorCapableArgsForCall)]
-	fake.colorCapableArgsForCall = append(fake.colorCapableArgsForCall, struct {
-	}{})
+	fake.colorCapableArgsForCall = append(fake.colorCapableArgsForCall, struct{}{})
 	stub := fake.ColorCapableStub
 	fakeReturns := fake.colorCapableReturns
 	fake.recordInvocation("ColorCapable", []interface{}{})
@@ -272,13 +316,12 @@ func (fake *FakeWriter) ColorCapableReturnsOnCall(i int, result1 bool) {
 
 func (fake *FakeWriter) Reset() {
 	fake.resetMutex.Lock()
-	fake.resetArgsForCall = append(fake.resetArgsForCall, struct {
-	}{})
+	fake.resetArgsForCall = append(fake.resetArgsForCall, struct{}{})
 	stub := fake.ResetStub
 	fake.recordInvocation("Reset", []interface{}{})
 	fake.resetMutex.Unlock()
 	if stub != nil {
-		fake.ResetStub()
+		stub()
 	}
 }
 
@@ -296,13 +339,12 @@ func (fake *FakeWriter) ResetCalls(stub func()) {
 
 func (fake *FakeWriter) ResetColorCapable() {
 	fake.resetColorCapableMutex.Lock()
-	fake.resetColorCapableArgsForCall = append(fake.resetColorCapableArgsForCall, struct {
-	}{})
+	fake.resetColorCapableArgsForCall = append(fake.resetColorCapableArgsForCall, struct{}{})
 	stub := fake.ResetColorCapableStub
 	fake.recordInvocation("ResetColorCapable", []interface{}{})
 	fake.resetColorCapableMutex.Unlock()
 	if stub != nil {
-		fake.ResetColorCapableStub()
+		stub()
 	}
 }
 
@@ -320,14 +362,12 @@ func (fake *FakeWriter) ResetColorCapableCalls(stub func()) {
 
 func (fake *FakeWriter) SetBackground(arg1 cli.Color) {
 	fake.setBackgroundMutex.Lock()
-	fake.setBackgroundArgsForCall = append(fake.setBackgroundArgsForCall, struct {
-		arg1 cli.Color
-	}{arg1})
+	fake.setBackgroundArgsForCall = append(fake.setBackgroundArgsForCall, FakeWriterSetBackgroundArgs{arg1})
 	stub := fake.SetBackgroundStub
 	fake.recordInvocation("SetBackground", []interface{}{arg1})
 	fake.setBackgroundMutex.Unlock()
 	if stub != nil {
-		fake.SetBackgroundStub(arg1)
+		stub(arg1)
 	}
 }
 
@@ -347,19 +387,25 @@ func (fake *FakeWriter) SetBackgroundArgsForCall(i int) cli.Color {
 	fake.setBackgroundMutex.RLock()
 	defer fake.setBackgroundMutex.RUnlock()
 	argsForCall := fake.setBackgroundArgsForCall[i]
-	return argsForCall.arg1
+	return argsForCall.Arg1
+}
+
+func (fake *FakeWriter) SetBackgroundArgs() []FakeWriterSetBackgroundArgs {
+	fake.setBackgroundMutex.RLock()
+	defer fake.setBackgroundMutex.RUnlock()
+	args := make([]FakeWriterSetBackgroundArgs, len(fake.setBackgroundArgsForCall))
+	copy(args, fake.setBackgroundArgsForCall)
+	return args
 }
 
 func (fake *FakeWriter) SetColorCapable(arg1 bool) {
 	fake.setColorCapableMutex.Lock()
-	fake.setColorCapableArgsForCall = append(fake.setColorCapableArgsForCall, struct {
-		arg1 bool
-	}{arg1})
+	fake.setColorCapableArgsForCall = append(fake.setColorCapableArgsForCall, FakeWriterSetColorCapableArgs{arg1})
 	stub := fake.SetColorCapableStub
 	fake.recordInvocation("SetColorCapable", []interface{}{arg1})
 	fake.setColorCapableMutex.Unlock()
 	if stub != nil {
-		fake.SetColorCapableStub(arg1)
+		stub(arg1)
 	}
 }
 
@@ -379,19 +425,25 @@ func (fake *FakeWriter) SetColorCapableArgsForCall(i int) bool {
 	fake.setColorCapableMutex.RLock()
 	defer fake.setColorCapableMutex.RUnlock()
 	argsForCall := fake.setColorCapableArgsForCall[i]
-	return argsForCall.arg1
+	return argsForCall.Arg1
+}
+
+func (fake *FakeWriter) SetColorCapableArgs() []FakeWriterSetColorCapableArgs {
+	fake.setColorCapableMutex.RLock()
+	defer fake.setColorCapableMutex.RUnlock()
+	args := make([]FakeWriterSetColorCapableArgs, len(fake.setColorCapableArgsForCall))
+	copy(args, fake.setColorCapableArgsForCall)
+	return args
 }
 
 func (fake *FakeWriter) SetForeground(arg1 cli.Color) {
 	fake.setForegroundMutex.Lock()
-	fake.setForegroundArgsForCall = append(fake.setForegroundArgsForCall, struct {
-		arg1 cli.Color
-	}{arg1})
+	fake.setForegroundArgsForCall = append(fake.setForegroundArgsForCall, FakeWriterSetForegroundArgs{arg1})
 	stub := fake.SetForegroundStub
 	fake.recordInvocation("SetForeground", []interface{}{arg1})
 	fake.setForegroundMutex.Unlock()
 	if stub != nil {
-		fake.SetForegroundStub(arg1)
+		stub(arg1)
 	}
 }
 
@@ -411,19 +463,25 @@ func (fake *FakeWriter) SetForegroundArgsForCall(i int) cli.Color {
 	fake.setForegroundMutex.RLock()
 	defer fake.setForegroundMutex.RUnlock()
 	argsForCall := fake.setForegroundArgsForCall[i]
-	return argsForCall.arg1
+	return argsForCall.Arg1
+}
+
+func (fake *FakeWriter) SetForegroundArgs() []FakeWriterSetForegroundArgs {
+	fake.setForegroundMutex.RLock()
+	defer fake.setForegroundMutex.RUnlock()
+	args := make([]FakeWriterSetForegroundArgs, len(fake.setForegroundArgsForCall))
+	copy(args, fake.setForegroundArgsForCall)
+	return args
 }
 
 func (fake *FakeWriter) SetStyle(arg1 cli.Style) {
 	fake.setStyleMutex.Lock()
-	fake.setStyleArgsForCall = append(fake.setStyleArgsForCall, struct {
-		arg1 cli.Style
-	}{arg1})
+	fake.setStyleArgsForCall = append(fake.setStyleArgsForCall, FakeWriterSetStyleArgs{arg1})
 	stub := fake.SetStyleStub
 	fake.recordInvocation("SetStyle", []interface{}{arg1})
 	fake.setStyleMutex.Unlock()
 	if stub != nil {
-		fake.SetStyleStub(arg1)
+		stub(arg1)
 	}
 }
 
@@ -443,19 +501,29 @@ func (fake *FakeWriter) SetStyleArgsForCall(i int) cli.Style {
 	fake.setStyleMutex.RLock()
 	defer fake.setStyleMutex.RUnlock()
 	argsForCall := fake.setStyleArgsForCall[i]
-	return argsForCall.arg1
+	return argsForCall.Arg1
+}
+
+func (fake *FakeWriter) SetStyleArgs() []FakeWriterSetStyleArgs {
+	fake.setStyleMutex.RLock()
+	defer fake.setStyleMutex.RUnlock()
+	args := make([]FakeWriterSetStyleArgs, len(fake.setStyleArgsForCall))
+	copy(args, fake.setStyleArgsForCall)
+	return args
 }
 
 func (fake *FakeWriter) Styled(arg1 cli.Style, arg2 ...any) (int, error) {
+	var arg2Copy []any
+	if arg2 != nil {
+		arg2Copy = make([]any, len(arg2))
+		copy(arg2Copy, arg2)
+	}
 	fake.styledMutex.Lock()
 	ret, specificReturn := fake.styledReturnsOnCall[len(fake.styledArgsForCall)]
-	fake.styledArgsForCall = append(fake.styledArgsForCall, struct {
-		arg1 cli.Style
-		arg2 []any
-	}{arg1, arg2})
+	fake.styledArgsForCall = append(fake.styledArgsForCall, FakeWriterStyledArgs{arg1, arg2Copy})
 	stub := fake.StyledStub
 	fakeReturns := fake.styledReturns
-	fake.recordInvocation("Styled", []interface{}{arg1, arg2})
+	fake.recordInvocation("Styled", []interface{}{arg1, arg2Copy})
 	fake.styledMutex.Unlock()
 	if stub != nil {
 		return stub(arg1, arg2...)
@@ -482,7 +550,15 @@ func (fake *FakeWriter) StyledArgsForCall(i int) (cli.Style, []any) {
 	fake.styledMutex.RLock()
 	defer fake.styledMutex.RUnlock()
 	argsForCall := fake.styledArgsForCall[i]
-	return argsForCall.arg1, argsForCall.arg2
+	return argsForCall.Arg1, argsForCall.Arg2
+}
+
+func (fake *FakeWriter) StyledArgs() []FakeWriterStyledArgs {
+	fake.styledMutex.RLock()
+	defer fake.styledMutex.RUnlock()
+	args := make([]FakeWriterStyledArgs, len(fake.styledArgsForCall))
+	copy(args, fake.styledArgsForCall)
+	return args
 }
 
 func (fake *FakeWriter) StyledReturns(result1 int, result2 error) {
@@ -512,14 +588,17 @@ func (fake *FakeWriter) StyledReturnsOnCall(i int, result1 int, result2 error) {
 }
 
 func (fake *FakeWriter) Underline(arg1 ...any) (int, error) {
+	var arg1Copy []any
+	if arg1 != nil {
+		arg1Copy = make([]any, len(arg1))
+		copy(arg1Copy, arg1)
+	}
 	fake.underlineMutex.Lock()
 	ret, specificReturn := fake.underlineReturnsOnCall[len(fake.underlineArgsForCall)]
-	fake.underlineArgsForCall = append(fake.underlineArgsForCall, struct {
-		arg1 []any
-	}{arg1})
+	fake.underlineArgsForCall = append(fake.underlineArgsForCall, FakeWriterUnderlineArgs{arg1Copy})
 	stub := fake.UnderlineStub
 	fakeReturns := fake.underlineReturns
-	fake.recordInvocation("Underline", []interface{}{arg1})
+	fake.recordInvocation("Underline", []interface{}{arg1Copy})
 	fake.underlineMutex.Unlock()
 	if stub != nil {
 		return stub(arg1...)
@@ -546,7 +625,15 @@ func (fake *FakeWriter) UnderlineArgsForCall(i int) []any {
 	fake.underlineMutex.RLock()
 	defer fake.underlineMutex.RUnlock()
 	argsForCall := fake.underlineArgsForCall[i]
-	return argsForCall.arg1
+	return argsForCall.Arg1
+}
+
+func (fake *FakeWriter) UnderlineArgs() []FakeWriterUnderlineArgs {
+	fake.underlineMutex.RLock()
+	defer fake.underlineMutex.RUnlock()
+	args := make([]FakeWriterUnderlineArgs, len(fake.underlineArgsForCall))
+	copy(args, fake.underlineArgsForCall)
+	return args
 }
 
 func (fake *FakeWriter) UnderlineReturns(result1 int, result2 error) {
@@ -583,9 +670,7 @@ func (fake *FakeWriter) Write(arg1 []byte) (int, error) {
 	}
 	fake.writeMutex.Lock()
 	ret, specificReturn := fake.writeReturnsOnCall[len(fake.writeArgsForCall)]
-	fake.writeArgsForCall = append(fake.writeArgsForCall, struct {
-		arg1 []byte
-	}{arg1Copy})
+	fake.writeArgsForCall = append(fake.writeArgsForCall, FakeWriterWriteArgs{arg1Copy})
 	stub := fake.WriteStub
 	fakeReturns := fake.writeReturns
 	fake.recordInvocation("Write", []interface{}{arg1Copy})
@@ -615,7 +700,15 @@ func (fake *FakeWriter) WriteArgsForCall(i int) []byte {
 	fake.writeMutex.RLock()
 	defer fake.writeMutex.RUnlock()
 	argsForCall := fake.writeArgsForCall[i]
-	return argsForCall.arg1
+	return argsForCall.Arg1
+}
+
+func (fake *FakeWriter) WriteArgs() []FakeWriterWriteArgs {
+	fake.writeMutex.RLock()
+	defer fake.writeMutex.RUnlock()
+	args := make([]FakeWriterWriteArgs, len(fake.writeArgsForCall))
+	copy(args, fake.writeArgsForCall)
+	return args
 }
 
 func (fake *FakeWriter) WriteReturns(result1 int, result2 error) {
@@ -647,9 +740,7 @@ func (fake *FakeWriter) WriteReturnsOnCall(i int, result1 int, result2 error) {
 func (fake *FakeWriter) WriteString(arg1 string) (int, error) {
 	fake.writeStringMutex.Lock()
 	ret, specificReturn := fake.writeStringReturnsOnCall[len(fake.writeStringArgsForCall)]
-	fake.writeStringArgsForCall = append(fake.writeStringArgsForCall, struct {
-		arg1 string
-	}{arg1})
+	fake.writeStringArgsForCall = append(fake.writeStringArgsForCall, FakeWriterWriteStringArgs{arg1})
 	stub := fake.WriteStringStub
 	fakeReturns := fake.writeStringReturns
 	fake.recordInvocation("WriteString", []interface{}{arg1})
@@ -679,7 +770,15 @@ func (fake *FakeWriter) WriteStringArgsForCall(i int) string {
 	fake.writeStringMutex.RLock()
 	defer fake.writeStringMutex.RUnlock()
 	argsForCall := fake.writeStringArgsForCall[i]
-	return argsForCall.arg1
+	return argsForCall.Arg1
+}
+
+func (fake *FakeWriter) WriteStringArgs() []FakeWriterWriteStringArgs {
+	fake.writeStringMutex.RLock()
+	defer fake.writeStringMutex.RUnlock()
+	args := make([]FakeWriterWriteStringArgs, len(fake.writeStringArgsForCall))
+	copy(args, fake.writeStringArgsForCall)
+	return args
 }
 
 func (fake *FakeWriter) WriteStringReturns(result1 int, result2 error) {
@@ -718,9 +817,18 @@ func (fake *FakeWriter) Invocations() map[string][][]interface{} {
 	return copiedInvocations
 }
 
+func (fake *FakeWriter) CallOrder() []string {
+	fake.invocationsMutex.RLock()
+	defer fake.invocationsMutex.RUnlock()
+	order := make([]string, len(fake.callOrder))
+	copy(order, fake.callOrder)
+	return order
+}
+
 func (fake *FakeWriter) recordInvocation(key string, args []interface{}) {
 	fake.invocationsMutex.Lock()
 	defer fake.invocationsMutex.Unlock()
+	fake.callOrder = append(fake.callOrder, key)
 	if fake.invocations == nil {
 		fake.invocations = map[string][][]interface{}{}
 	}

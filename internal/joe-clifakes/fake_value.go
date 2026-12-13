@@ -10,10 +10,8 @@ import (
 type FakeValue struct {
 	SetStub        func(string) error
 	setMutex       sync.RWMutex
-	setArgsForCall []struct {
-		arg1 string
-	}
-	setReturns struct {
+	setArgsForCall []FakeValueSetArgs
+	setReturns     struct {
 		result1 error
 	}
 	setReturnsOnCall map[int]struct {
@@ -21,24 +19,27 @@ type FakeValue struct {
 	}
 	StringStub        func() string
 	stringMutex       sync.RWMutex
-	stringArgsForCall []struct {
-	}
-	stringReturns struct {
+	stringArgsForCall []struct{}
+	stringReturns     struct {
 		result1 string
 	}
 	stringReturnsOnCall map[int]struct {
 		result1 string
 	}
 	invocations      map[string][][]interface{}
+	callOrder        []string
 	invocationsMutex sync.RWMutex
+}
+
+// FakeValueSetArgs holds the arguments of one call to Set.
+type FakeValueSetArgs struct {
+	Arg1 string
 }
 
 func (fake *FakeValue) Set(arg1 string) error {
 	fake.setMutex.Lock()
 	ret, specificReturn := fake.setReturnsOnCall[len(fake.setArgsForCall)]
-	fake.setArgsForCall = append(fake.setArgsForCall, struct {
-		arg1 string
-	}{arg1})
+	fake.setArgsForCall = append(fake.setArgsForCall, FakeValueSetArgs{arg1})
 	stub := fake.SetStub
 	fakeReturns := fake.setReturns
 	fake.recordInvocation("Set", []interface{}{arg1})
@@ -68,7 +69,15 @@ func (fake *FakeValue) SetArgsForCall(i int) string {
 	fake.setMutex.RLock()
 	defer fake.setMutex.RUnlock()
 	argsForCall := fake.setArgsForCall[i]
-	return argsForCall.arg1
+	return argsForCall.Arg1
+}
+
+func (fake *FakeValue) SetArgs() []FakeValueSetArgs {
+	fake.setMutex.RLock()
+	defer fake.setMutex.RUnlock()
+	args := make([]FakeValueSetArgs, len(fake.setArgsForCall))
+	copy(args, fake.setArgsForCall)
+	return args
 }
 
 func (fake *FakeValue) SetReturns(result1 error) {
@@ -97,8 +106,7 @@ func (fake *FakeValue) SetReturnsOnCall(i int, result1 error) {
 func (fake *FakeValue) String() string {
 	fake.stringMutex.Lock()
 	ret, specificReturn := fake.stringReturnsOnCall[len(fake.stringArgsForCall)]
-	fake.stringArgsForCall = append(fake.stringArgsForCall, struct {
-	}{})
+	fake.stringArgsForCall = append(fake.stringArgsForCall, struct{}{})
 	stub := fake.StringStub
 	fakeReturns := fake.stringReturns
 	fake.recordInvocation("String", []interface{}{})
@@ -157,9 +165,18 @@ func (fake *FakeValue) Invocations() map[string][][]interface{} {
 	return copiedInvocations
 }
 
+func (fake *FakeValue) CallOrder() []string {
+	fake.invocationsMutex.RLock()
+	defer fake.invocationsMutex.RUnlock()
+	order := make([]string, len(fake.callOrder))
+	copy(order, fake.callOrder)
+	return order
+}
+
 func (fake *FakeValue) recordInvocation(key string, args []interface{}) {
 	fake.invocationsMutex.Lock()
 	defer fake.invocationsMutex.Unlock()
+	fake.callOrder = append(fake.callOrder, key)
 	if fake.invocations == nil {
 		fake.invocations = map[string][][]interface{}{}
 	}

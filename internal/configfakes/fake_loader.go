@@ -11,10 +11,8 @@ import (
 type FakeLoader struct {
 	LoadStub        func(context.Context) (config.Store, error)
 	loadMutex       sync.RWMutex
-	loadArgsForCall []struct {
-		arg1 context.Context
-	}
-	loadReturns struct {
+	loadArgsForCall []FakeLoaderLoadArgs
+	loadReturns     struct {
 		result1 config.Store
 		result2 error
 	}
@@ -23,15 +21,19 @@ type FakeLoader struct {
 		result2 error
 	}
 	invocations      map[string][][]interface{}
+	callOrder        []string
 	invocationsMutex sync.RWMutex
+}
+
+// FakeLoaderLoadArgs holds the arguments of one call to Load.
+type FakeLoaderLoadArgs struct {
+	Arg1 context.Context
 }
 
 func (fake *FakeLoader) Load(arg1 context.Context) (config.Store, error) {
 	fake.loadMutex.Lock()
 	ret, specificReturn := fake.loadReturnsOnCall[len(fake.loadArgsForCall)]
-	fake.loadArgsForCall = append(fake.loadArgsForCall, struct {
-		arg1 context.Context
-	}{arg1})
+	fake.loadArgsForCall = append(fake.loadArgsForCall, FakeLoaderLoadArgs{arg1})
 	stub := fake.LoadStub
 	fakeReturns := fake.loadReturns
 	fake.recordInvocation("Load", []interface{}{arg1})
@@ -61,7 +63,15 @@ func (fake *FakeLoader) LoadArgsForCall(i int) context.Context {
 	fake.loadMutex.RLock()
 	defer fake.loadMutex.RUnlock()
 	argsForCall := fake.loadArgsForCall[i]
-	return argsForCall.arg1
+	return argsForCall.Arg1
+}
+
+func (fake *FakeLoader) LoadArgs() []FakeLoaderLoadArgs {
+	fake.loadMutex.RLock()
+	defer fake.loadMutex.RUnlock()
+	args := make([]FakeLoaderLoadArgs, len(fake.loadArgsForCall))
+	copy(args, fake.loadArgsForCall)
+	return args
 }
 
 func (fake *FakeLoader) LoadReturns(result1 config.Store, result2 error) {
@@ -100,9 +110,18 @@ func (fake *FakeLoader) Invocations() map[string][][]interface{} {
 	return copiedInvocations
 }
 
+func (fake *FakeLoader) CallOrder() []string {
+	fake.invocationsMutex.RLock()
+	defer fake.invocationsMutex.RUnlock()
+	order := make([]string, len(fake.callOrder))
+	copy(order, fake.callOrder)
+	return order
+}
+
 func (fake *FakeLoader) recordInvocation(key string, args []interface{}) {
 	fake.invocationsMutex.Lock()
 	defer fake.invocationsMutex.Unlock()
+	fake.callOrder = append(fake.callOrder, key)
 	if fake.invocations == nil {
 		fake.invocations = map[string][][]interface{}{}
 	}

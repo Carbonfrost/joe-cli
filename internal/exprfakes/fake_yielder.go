@@ -10,10 +10,8 @@ import (
 type FakeYielder struct {
 	Stub        func(any) error
 	mutex       sync.RWMutex
-	argsForCall []struct {
-		arg1 any
-	}
-	returns struct {
+	argsForCall []FakeYielderArgs
+	returns     struct {
 		result1 error
 	}
 	returnsOnCall map[int]struct {
@@ -23,12 +21,15 @@ type FakeYielder struct {
 	invocationsMutex sync.RWMutex
 }
 
+// FakeYielderArgs holds the arguments of one call to the fake.
+type FakeYielderArgs struct {
+	Arg1 any
+}
+
 func (fake *FakeYielder) Spy(arg1 any) error {
 	fake.mutex.Lock()
 	ret, specificReturn := fake.returnsOnCall[len(fake.argsForCall)]
-	fake.argsForCall = append(fake.argsForCall, struct {
-		arg1 any
-	}{arg1})
+	fake.argsForCall = append(fake.argsForCall, FakeYielderArgs{arg1})
 	stub := fake.Stub
 	returns := fake.returns
 	fake.recordInvocation("Yielder", []interface{}{arg1})
@@ -57,7 +58,15 @@ func (fake *FakeYielder) Calls(stub func(any) error) {
 func (fake *FakeYielder) ArgsForCall(i int) any {
 	fake.mutex.RLock()
 	defer fake.mutex.RUnlock()
-	return fake.argsForCall[i].arg1
+	return fake.argsForCall[i].Arg1
+}
+
+func (fake *FakeYielder) Args() []FakeYielderArgs {
+	fake.mutex.RLock()
+	defer fake.mutex.RUnlock()
+	args := make([]FakeYielderArgs, len(fake.argsForCall))
+	copy(args, fake.argsForCall)
+	return args
 }
 
 func (fake *FakeYielder) Returns(result1 error) {
@@ -86,8 +95,6 @@ func (fake *FakeYielder) ReturnsOnCall(i int, result1 error) {
 func (fake *FakeYielder) Invocations() map[string][][]interface{} {
 	fake.invocationsMutex.RLock()
 	defer fake.invocationsMutex.RUnlock()
-	fake.mutex.RLock()
-	defer fake.mutex.RUnlock()
 	copiedInvocations := map[string][][]interface{}{}
 	for key, value := range fake.invocations {
 		copiedInvocations[key] = value

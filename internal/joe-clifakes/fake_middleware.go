@@ -11,10 +11,8 @@ import (
 type FakeMiddleware struct {
 	ExecuteStub        func(context.Context) error
 	executeMutex       sync.RWMutex
-	executeArgsForCall []struct {
-		arg1 context.Context
-	}
-	executeReturns struct {
+	executeArgsForCall []FakeMiddlewareExecuteArgs
+	executeReturns     struct {
 		result1 error
 	}
 	executeReturnsOnCall map[int]struct {
@@ -22,26 +20,33 @@ type FakeMiddleware struct {
 	}
 	ExecuteWithNextStub        func(context.Context, cli.Action) error
 	executeWithNextMutex       sync.RWMutex
-	executeWithNextArgsForCall []struct {
-		arg1 context.Context
-		arg2 cli.Action
-	}
-	executeWithNextReturns struct {
+	executeWithNextArgsForCall []FakeMiddlewareExecuteWithNextArgs
+	executeWithNextReturns     struct {
 		result1 error
 	}
 	executeWithNextReturnsOnCall map[int]struct {
 		result1 error
 	}
 	invocations      map[string][][]interface{}
+	callOrder        []string
 	invocationsMutex sync.RWMutex
+}
+
+// FakeMiddlewareExecuteArgs holds the arguments of one call to Execute.
+type FakeMiddlewareExecuteArgs struct {
+	Arg1 context.Context
+}
+
+// FakeMiddlewareExecuteWithNextArgs holds the arguments of one call to ExecuteWithNext.
+type FakeMiddlewareExecuteWithNextArgs struct {
+	Arg1 context.Context
+	Arg2 cli.Action
 }
 
 func (fake *FakeMiddleware) Execute(arg1 context.Context) error {
 	fake.executeMutex.Lock()
 	ret, specificReturn := fake.executeReturnsOnCall[len(fake.executeArgsForCall)]
-	fake.executeArgsForCall = append(fake.executeArgsForCall, struct {
-		arg1 context.Context
-	}{arg1})
+	fake.executeArgsForCall = append(fake.executeArgsForCall, FakeMiddlewareExecuteArgs{arg1})
 	stub := fake.ExecuteStub
 	fakeReturns := fake.executeReturns
 	fake.recordInvocation("Execute", []interface{}{arg1})
@@ -71,7 +76,15 @@ func (fake *FakeMiddleware) ExecuteArgsForCall(i int) context.Context {
 	fake.executeMutex.RLock()
 	defer fake.executeMutex.RUnlock()
 	argsForCall := fake.executeArgsForCall[i]
-	return argsForCall.arg1
+	return argsForCall.Arg1
+}
+
+func (fake *FakeMiddleware) ExecuteArgs() []FakeMiddlewareExecuteArgs {
+	fake.executeMutex.RLock()
+	defer fake.executeMutex.RUnlock()
+	args := make([]FakeMiddlewareExecuteArgs, len(fake.executeArgsForCall))
+	copy(args, fake.executeArgsForCall)
+	return args
 }
 
 func (fake *FakeMiddleware) ExecuteReturns(result1 error) {
@@ -100,10 +113,7 @@ func (fake *FakeMiddleware) ExecuteReturnsOnCall(i int, result1 error) {
 func (fake *FakeMiddleware) ExecuteWithNext(arg1 context.Context, arg2 cli.Action) error {
 	fake.executeWithNextMutex.Lock()
 	ret, specificReturn := fake.executeWithNextReturnsOnCall[len(fake.executeWithNextArgsForCall)]
-	fake.executeWithNextArgsForCall = append(fake.executeWithNextArgsForCall, struct {
-		arg1 context.Context
-		arg2 cli.Action
-	}{arg1, arg2})
+	fake.executeWithNextArgsForCall = append(fake.executeWithNextArgsForCall, FakeMiddlewareExecuteWithNextArgs{arg1, arg2})
 	stub := fake.ExecuteWithNextStub
 	fakeReturns := fake.executeWithNextReturns
 	fake.recordInvocation("ExecuteWithNext", []interface{}{arg1, arg2})
@@ -133,7 +143,15 @@ func (fake *FakeMiddleware) ExecuteWithNextArgsForCall(i int) (context.Context, 
 	fake.executeWithNextMutex.RLock()
 	defer fake.executeWithNextMutex.RUnlock()
 	argsForCall := fake.executeWithNextArgsForCall[i]
-	return argsForCall.arg1, argsForCall.arg2
+	return argsForCall.Arg1, argsForCall.Arg2
+}
+
+func (fake *FakeMiddleware) ExecuteWithNextArgs() []FakeMiddlewareExecuteWithNextArgs {
+	fake.executeWithNextMutex.RLock()
+	defer fake.executeWithNextMutex.RUnlock()
+	args := make([]FakeMiddlewareExecuteWithNextArgs, len(fake.executeWithNextArgsForCall))
+	copy(args, fake.executeWithNextArgsForCall)
+	return args
 }
 
 func (fake *FakeMiddleware) ExecuteWithNextReturns(result1 error) {
@@ -169,9 +187,18 @@ func (fake *FakeMiddleware) Invocations() map[string][][]interface{} {
 	return copiedInvocations
 }
 
+func (fake *FakeMiddleware) CallOrder() []string {
+	fake.invocationsMutex.RLock()
+	defer fake.invocationsMutex.RUnlock()
+	order := make([]string, len(fake.callOrder))
+	copy(order, fake.callOrder)
+	return order
+}
+
 func (fake *FakeMiddleware) recordInvocation(key string, args []interface{}) {
 	fake.invocationsMutex.Lock()
 	defer fake.invocationsMutex.Unlock()
+	fake.callOrder = append(fake.callOrder, key)
 	if fake.invocations == nil {
 		fake.invocations = map[string][][]interface{}{}
 	}

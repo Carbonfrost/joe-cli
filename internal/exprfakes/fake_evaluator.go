@@ -11,29 +11,29 @@ import (
 type FakeEvaluator struct {
 	EvaluateStub        func(context.Context, any, func(any) error) error
 	evaluateMutex       sync.RWMutex
-	evaluateArgsForCall []struct {
-		arg1 context.Context
-		arg2 any
-		arg3 func(any) error
-	}
-	evaluateReturns struct {
+	evaluateArgsForCall []FakeEvaluatorEvaluateArgs
+	evaluateReturns     struct {
 		result1 error
 	}
 	evaluateReturnsOnCall map[int]struct {
 		result1 error
 	}
 	invocations      map[string][][]interface{}
+	callOrder        []string
 	invocationsMutex sync.RWMutex
+}
+
+// FakeEvaluatorEvaluateArgs holds the arguments of one call to Evaluate.
+type FakeEvaluatorEvaluateArgs struct {
+	Arg1 context.Context
+	Arg2 any
+	Arg3 func(any) error
 }
 
 func (fake *FakeEvaluator) Evaluate(arg1 context.Context, arg2 any, arg3 func(any) error) error {
 	fake.evaluateMutex.Lock()
 	ret, specificReturn := fake.evaluateReturnsOnCall[len(fake.evaluateArgsForCall)]
-	fake.evaluateArgsForCall = append(fake.evaluateArgsForCall, struct {
-		arg1 context.Context
-		arg2 any
-		arg3 func(any) error
-	}{arg1, arg2, arg3})
+	fake.evaluateArgsForCall = append(fake.evaluateArgsForCall, FakeEvaluatorEvaluateArgs{arg1, arg2, arg3})
 	stub := fake.EvaluateStub
 	fakeReturns := fake.evaluateReturns
 	fake.recordInvocation("Evaluate", []interface{}{arg1, arg2, arg3})
@@ -63,7 +63,15 @@ func (fake *FakeEvaluator) EvaluateArgsForCall(i int) (context.Context, any, fun
 	fake.evaluateMutex.RLock()
 	defer fake.evaluateMutex.RUnlock()
 	argsForCall := fake.evaluateArgsForCall[i]
-	return argsForCall.arg1, argsForCall.arg2, argsForCall.arg3
+	return argsForCall.Arg1, argsForCall.Arg2, argsForCall.Arg3
+}
+
+func (fake *FakeEvaluator) EvaluateArgs() []FakeEvaluatorEvaluateArgs {
+	fake.evaluateMutex.RLock()
+	defer fake.evaluateMutex.RUnlock()
+	args := make([]FakeEvaluatorEvaluateArgs, len(fake.evaluateArgsForCall))
+	copy(args, fake.evaluateArgsForCall)
+	return args
 }
 
 func (fake *FakeEvaluator) EvaluateReturns(result1 error) {
@@ -99,9 +107,18 @@ func (fake *FakeEvaluator) Invocations() map[string][][]interface{} {
 	return copiedInvocations
 }
 
+func (fake *FakeEvaluator) CallOrder() []string {
+	fake.invocationsMutex.RLock()
+	defer fake.invocationsMutex.RUnlock()
+	order := make([]string, len(fake.callOrder))
+	copy(order, fake.callOrder)
+	return order
+}
+
 func (fake *FakeEvaluator) recordInvocation(key string, args []interface{}) {
 	fake.invocationsMutex.Lock()
 	defer fake.invocationsMutex.Unlock()
+	fake.callOrder = append(fake.callOrder, key)
 	if fake.invocations == nil {
 		fake.invocations = map[string][][]interface{}{}
 	}

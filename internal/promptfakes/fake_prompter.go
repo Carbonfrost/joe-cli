@@ -11,12 +11,8 @@ import (
 type FakePrompter struct {
 	ConfirmStub        func(context.Context, string, bool) (bool, error)
 	confirmMutex       sync.RWMutex
-	confirmArgsForCall []struct {
-		arg1 context.Context
-		arg2 string
-		arg3 bool
-	}
-	confirmReturns struct {
+	confirmArgsForCall []FakePrompterConfirmArgs
+	confirmReturns     struct {
 		result1 bool
 		result2 error
 	}
@@ -26,13 +22,8 @@ type FakePrompter struct {
 	}
 	EditStub        func(context.Context, string, string, bool) (string, error)
 	editMutex       sync.RWMutex
-	editArgsForCall []struct {
-		arg1 context.Context
-		arg2 string
-		arg3 string
-		arg4 bool
-	}
-	editReturns struct {
+	editArgsForCall []FakePrompterEditArgs
+	editReturns     struct {
 		result1 string
 		result2 error
 	}
@@ -42,12 +33,8 @@ type FakePrompter struct {
 	}
 	InputStub        func(context.Context, string, string) (string, error)
 	inputMutex       sync.RWMutex
-	inputArgsForCall []struct {
-		arg1 context.Context
-		arg2 string
-		arg3 string
-	}
-	inputReturns struct {
+	inputArgsForCall []FakePrompterInputArgs
+	inputReturns     struct {
 		result1 string
 		result2 error
 	}
@@ -57,13 +44,8 @@ type FakePrompter struct {
 	}
 	MultiSelectStub        func(context.Context, string, []string, []string) ([]int, error)
 	multiSelectMutex       sync.RWMutex
-	multiSelectArgsForCall []struct {
-		arg1 context.Context
-		arg2 string
-		arg3 []string
-		arg4 []string
-	}
-	multiSelectReturns struct {
+	multiSelectArgsForCall []FakePrompterMultiSelectArgs
+	multiSelectReturns     struct {
 		result1 []int
 		result2 error
 	}
@@ -73,11 +55,8 @@ type FakePrompter struct {
 	}
 	PasswordStub        func(context.Context, string) (string, error)
 	passwordMutex       sync.RWMutex
-	passwordArgsForCall []struct {
-		arg1 context.Context
-		arg2 string
-	}
-	passwordReturns struct {
+	passwordArgsForCall []FakePrompterPasswordArgs
+	passwordReturns     struct {
 		result1 string
 		result2 error
 	}
@@ -87,13 +66,8 @@ type FakePrompter struct {
 	}
 	SelectStub        func(context.Context, string, string, []string) (int, error)
 	selectMutex       sync.RWMutex
-	selectArgsForCall []struct {
-		arg1 context.Context
-		arg2 string
-		arg3 string
-		arg4 []string
-	}
-	selectReturns struct {
+	selectArgsForCall []FakePrompterSelectArgs
+	selectReturns     struct {
 		result1 int
 		result2 error
 	}
@@ -102,17 +76,58 @@ type FakePrompter struct {
 		result2 error
 	}
 	invocations      map[string][][]interface{}
+	callOrder        []string
 	invocationsMutex sync.RWMutex
+}
+
+// FakePrompterConfirmArgs holds the arguments of one call to Confirm.
+type FakePrompterConfirmArgs struct {
+	Arg1 context.Context
+	Arg2 string
+	Arg3 bool
+}
+
+// FakePrompterEditArgs holds the arguments of one call to Edit.
+type FakePrompterEditArgs struct {
+	Arg1 context.Context
+	Arg2 string
+	Arg3 string
+	Arg4 bool
+}
+
+// FakePrompterInputArgs holds the arguments of one call to Input.
+type FakePrompterInputArgs struct {
+	Arg1 context.Context
+	Arg2 string
+	Arg3 string
+}
+
+// FakePrompterMultiSelectArgs holds the arguments of one call to MultiSelect.
+type FakePrompterMultiSelectArgs struct {
+	Arg1 context.Context
+	Arg2 string
+	Arg3 []string
+	Arg4 []string
+}
+
+// FakePrompterPasswordArgs holds the arguments of one call to Password.
+type FakePrompterPasswordArgs struct {
+	Arg1 context.Context
+	Arg2 string
+}
+
+// FakePrompterSelectArgs holds the arguments of one call to Select.
+type FakePrompterSelectArgs struct {
+	Arg1 context.Context
+	Arg2 string
+	Arg3 string
+	Arg4 []string
 }
 
 func (fake *FakePrompter) Confirm(arg1 context.Context, arg2 string, arg3 bool) (bool, error) {
 	fake.confirmMutex.Lock()
 	ret, specificReturn := fake.confirmReturnsOnCall[len(fake.confirmArgsForCall)]
-	fake.confirmArgsForCall = append(fake.confirmArgsForCall, struct {
-		arg1 context.Context
-		arg2 string
-		arg3 bool
-	}{arg1, arg2, arg3})
+	fake.confirmArgsForCall = append(fake.confirmArgsForCall, FakePrompterConfirmArgs{arg1, arg2, arg3})
 	stub := fake.ConfirmStub
 	fakeReturns := fake.confirmReturns
 	fake.recordInvocation("Confirm", []interface{}{arg1, arg2, arg3})
@@ -142,7 +157,15 @@ func (fake *FakePrompter) ConfirmArgsForCall(i int) (context.Context, string, bo
 	fake.confirmMutex.RLock()
 	defer fake.confirmMutex.RUnlock()
 	argsForCall := fake.confirmArgsForCall[i]
-	return argsForCall.arg1, argsForCall.arg2, argsForCall.arg3
+	return argsForCall.Arg1, argsForCall.Arg2, argsForCall.Arg3
+}
+
+func (fake *FakePrompter) ConfirmArgs() []FakePrompterConfirmArgs {
+	fake.confirmMutex.RLock()
+	defer fake.confirmMutex.RUnlock()
+	args := make([]FakePrompterConfirmArgs, len(fake.confirmArgsForCall))
+	copy(args, fake.confirmArgsForCall)
+	return args
 }
 
 func (fake *FakePrompter) ConfirmReturns(result1 bool, result2 error) {
@@ -174,12 +197,7 @@ func (fake *FakePrompter) ConfirmReturnsOnCall(i int, result1 bool, result2 erro
 func (fake *FakePrompter) Edit(arg1 context.Context, arg2 string, arg3 string, arg4 bool) (string, error) {
 	fake.editMutex.Lock()
 	ret, specificReturn := fake.editReturnsOnCall[len(fake.editArgsForCall)]
-	fake.editArgsForCall = append(fake.editArgsForCall, struct {
-		arg1 context.Context
-		arg2 string
-		arg3 string
-		arg4 bool
-	}{arg1, arg2, arg3, arg4})
+	fake.editArgsForCall = append(fake.editArgsForCall, FakePrompterEditArgs{arg1, arg2, arg3, arg4})
 	stub := fake.EditStub
 	fakeReturns := fake.editReturns
 	fake.recordInvocation("Edit", []interface{}{arg1, arg2, arg3, arg4})
@@ -209,7 +227,15 @@ func (fake *FakePrompter) EditArgsForCall(i int) (context.Context, string, strin
 	fake.editMutex.RLock()
 	defer fake.editMutex.RUnlock()
 	argsForCall := fake.editArgsForCall[i]
-	return argsForCall.arg1, argsForCall.arg2, argsForCall.arg3, argsForCall.arg4
+	return argsForCall.Arg1, argsForCall.Arg2, argsForCall.Arg3, argsForCall.Arg4
+}
+
+func (fake *FakePrompter) EditArgs() []FakePrompterEditArgs {
+	fake.editMutex.RLock()
+	defer fake.editMutex.RUnlock()
+	args := make([]FakePrompterEditArgs, len(fake.editArgsForCall))
+	copy(args, fake.editArgsForCall)
+	return args
 }
 
 func (fake *FakePrompter) EditReturns(result1 string, result2 error) {
@@ -241,11 +267,7 @@ func (fake *FakePrompter) EditReturnsOnCall(i int, result1 string, result2 error
 func (fake *FakePrompter) Input(arg1 context.Context, arg2 string, arg3 string) (string, error) {
 	fake.inputMutex.Lock()
 	ret, specificReturn := fake.inputReturnsOnCall[len(fake.inputArgsForCall)]
-	fake.inputArgsForCall = append(fake.inputArgsForCall, struct {
-		arg1 context.Context
-		arg2 string
-		arg3 string
-	}{arg1, arg2, arg3})
+	fake.inputArgsForCall = append(fake.inputArgsForCall, FakePrompterInputArgs{arg1, arg2, arg3})
 	stub := fake.InputStub
 	fakeReturns := fake.inputReturns
 	fake.recordInvocation("Input", []interface{}{arg1, arg2, arg3})
@@ -275,7 +297,15 @@ func (fake *FakePrompter) InputArgsForCall(i int) (context.Context, string, stri
 	fake.inputMutex.RLock()
 	defer fake.inputMutex.RUnlock()
 	argsForCall := fake.inputArgsForCall[i]
-	return argsForCall.arg1, argsForCall.arg2, argsForCall.arg3
+	return argsForCall.Arg1, argsForCall.Arg2, argsForCall.Arg3
+}
+
+func (fake *FakePrompter) InputArgs() []FakePrompterInputArgs {
+	fake.inputMutex.RLock()
+	defer fake.inputMutex.RUnlock()
+	args := make([]FakePrompterInputArgs, len(fake.inputArgsForCall))
+	copy(args, fake.inputArgsForCall)
+	return args
 }
 
 func (fake *FakePrompter) InputReturns(result1 string, result2 error) {
@@ -317,12 +347,7 @@ func (fake *FakePrompter) MultiSelect(arg1 context.Context, arg2 string, arg3 []
 	}
 	fake.multiSelectMutex.Lock()
 	ret, specificReturn := fake.multiSelectReturnsOnCall[len(fake.multiSelectArgsForCall)]
-	fake.multiSelectArgsForCall = append(fake.multiSelectArgsForCall, struct {
-		arg1 context.Context
-		arg2 string
-		arg3 []string
-		arg4 []string
-	}{arg1, arg2, arg3Copy, arg4Copy})
+	fake.multiSelectArgsForCall = append(fake.multiSelectArgsForCall, FakePrompterMultiSelectArgs{arg1, arg2, arg3Copy, arg4Copy})
 	stub := fake.MultiSelectStub
 	fakeReturns := fake.multiSelectReturns
 	fake.recordInvocation("MultiSelect", []interface{}{arg1, arg2, arg3Copy, arg4Copy})
@@ -352,7 +377,15 @@ func (fake *FakePrompter) MultiSelectArgsForCall(i int) (context.Context, string
 	fake.multiSelectMutex.RLock()
 	defer fake.multiSelectMutex.RUnlock()
 	argsForCall := fake.multiSelectArgsForCall[i]
-	return argsForCall.arg1, argsForCall.arg2, argsForCall.arg3, argsForCall.arg4
+	return argsForCall.Arg1, argsForCall.Arg2, argsForCall.Arg3, argsForCall.Arg4
+}
+
+func (fake *FakePrompter) MultiSelectArgs() []FakePrompterMultiSelectArgs {
+	fake.multiSelectMutex.RLock()
+	defer fake.multiSelectMutex.RUnlock()
+	args := make([]FakePrompterMultiSelectArgs, len(fake.multiSelectArgsForCall))
+	copy(args, fake.multiSelectArgsForCall)
+	return args
 }
 
 func (fake *FakePrompter) MultiSelectReturns(result1 []int, result2 error) {
@@ -384,10 +417,7 @@ func (fake *FakePrompter) MultiSelectReturnsOnCall(i int, result1 []int, result2
 func (fake *FakePrompter) Password(arg1 context.Context, arg2 string) (string, error) {
 	fake.passwordMutex.Lock()
 	ret, specificReturn := fake.passwordReturnsOnCall[len(fake.passwordArgsForCall)]
-	fake.passwordArgsForCall = append(fake.passwordArgsForCall, struct {
-		arg1 context.Context
-		arg2 string
-	}{arg1, arg2})
+	fake.passwordArgsForCall = append(fake.passwordArgsForCall, FakePrompterPasswordArgs{arg1, arg2})
 	stub := fake.PasswordStub
 	fakeReturns := fake.passwordReturns
 	fake.recordInvocation("Password", []interface{}{arg1, arg2})
@@ -417,7 +447,15 @@ func (fake *FakePrompter) PasswordArgsForCall(i int) (context.Context, string) {
 	fake.passwordMutex.RLock()
 	defer fake.passwordMutex.RUnlock()
 	argsForCall := fake.passwordArgsForCall[i]
-	return argsForCall.arg1, argsForCall.arg2
+	return argsForCall.Arg1, argsForCall.Arg2
+}
+
+func (fake *FakePrompter) PasswordArgs() []FakePrompterPasswordArgs {
+	fake.passwordMutex.RLock()
+	defer fake.passwordMutex.RUnlock()
+	args := make([]FakePrompterPasswordArgs, len(fake.passwordArgsForCall))
+	copy(args, fake.passwordArgsForCall)
+	return args
 }
 
 func (fake *FakePrompter) PasswordReturns(result1 string, result2 error) {
@@ -454,12 +492,7 @@ func (fake *FakePrompter) Select(arg1 context.Context, arg2 string, arg3 string,
 	}
 	fake.selectMutex.Lock()
 	ret, specificReturn := fake.selectReturnsOnCall[len(fake.selectArgsForCall)]
-	fake.selectArgsForCall = append(fake.selectArgsForCall, struct {
-		arg1 context.Context
-		arg2 string
-		arg3 string
-		arg4 []string
-	}{arg1, arg2, arg3, arg4Copy})
+	fake.selectArgsForCall = append(fake.selectArgsForCall, FakePrompterSelectArgs{arg1, arg2, arg3, arg4Copy})
 	stub := fake.SelectStub
 	fakeReturns := fake.selectReturns
 	fake.recordInvocation("Select", []interface{}{arg1, arg2, arg3, arg4Copy})
@@ -489,7 +522,15 @@ func (fake *FakePrompter) SelectArgsForCall(i int) (context.Context, string, str
 	fake.selectMutex.RLock()
 	defer fake.selectMutex.RUnlock()
 	argsForCall := fake.selectArgsForCall[i]
-	return argsForCall.arg1, argsForCall.arg2, argsForCall.arg3, argsForCall.arg4
+	return argsForCall.Arg1, argsForCall.Arg2, argsForCall.Arg3, argsForCall.Arg4
+}
+
+func (fake *FakePrompter) SelectArgs() []FakePrompterSelectArgs {
+	fake.selectMutex.RLock()
+	defer fake.selectMutex.RUnlock()
+	args := make([]FakePrompterSelectArgs, len(fake.selectArgsForCall))
+	copy(args, fake.selectArgsForCall)
+	return args
 }
 
 func (fake *FakePrompter) SelectReturns(result1 int, result2 error) {
@@ -528,9 +569,18 @@ func (fake *FakePrompter) Invocations() map[string][][]interface{} {
 	return copiedInvocations
 }
 
+func (fake *FakePrompter) CallOrder() []string {
+	fake.invocationsMutex.RLock()
+	defer fake.invocationsMutex.RUnlock()
+	order := make([]string, len(fake.callOrder))
+	copy(order, fake.callOrder)
+	return order
+}
+
 func (fake *FakePrompter) recordInvocation(key string, args []interface{}) {
 	fake.invocationsMutex.Lock()
 	defer fake.invocationsMutex.Unlock()
+	fake.callOrder = append(fake.callOrder, key)
 	if fake.invocations == nil {
 		fake.invocations = map[string][][]interface{}{}
 	}

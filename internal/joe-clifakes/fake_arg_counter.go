@@ -10,9 +10,8 @@ import (
 type FakeArgCounter struct {
 	DoneStub        func() error
 	doneMutex       sync.RWMutex
-	doneArgsForCall []struct {
-	}
-	doneReturns struct {
+	doneArgsForCall []struct{}
+	doneReturns     struct {
 		result1 error
 	}
 	doneReturnsOnCall map[int]struct {
@@ -20,25 +19,28 @@ type FakeArgCounter struct {
 	}
 	TakeStub        func(string, bool) error
 	takeMutex       sync.RWMutex
-	takeArgsForCall []struct {
-		arg1 string
-		arg2 bool
-	}
-	takeReturns struct {
+	takeArgsForCall []FakeArgCounterTakeArgs
+	takeReturns     struct {
 		result1 error
 	}
 	takeReturnsOnCall map[int]struct {
 		result1 error
 	}
 	invocations      map[string][][]interface{}
+	callOrder        []string
 	invocationsMutex sync.RWMutex
+}
+
+// FakeArgCounterTakeArgs holds the arguments of one call to Take.
+type FakeArgCounterTakeArgs struct {
+	Arg1 string
+	Arg2 bool
 }
 
 func (fake *FakeArgCounter) Done() error {
 	fake.doneMutex.Lock()
 	ret, specificReturn := fake.doneReturnsOnCall[len(fake.doneArgsForCall)]
-	fake.doneArgsForCall = append(fake.doneArgsForCall, struct {
-	}{})
+	fake.doneArgsForCall = append(fake.doneArgsForCall, struct{}{})
 	stub := fake.DoneStub
 	fakeReturns := fake.doneReturns
 	fake.recordInvocation("Done", []interface{}{})
@@ -90,10 +92,7 @@ func (fake *FakeArgCounter) DoneReturnsOnCall(i int, result1 error) {
 func (fake *FakeArgCounter) Take(arg1 string, arg2 bool) error {
 	fake.takeMutex.Lock()
 	ret, specificReturn := fake.takeReturnsOnCall[len(fake.takeArgsForCall)]
-	fake.takeArgsForCall = append(fake.takeArgsForCall, struct {
-		arg1 string
-		arg2 bool
-	}{arg1, arg2})
+	fake.takeArgsForCall = append(fake.takeArgsForCall, FakeArgCounterTakeArgs{arg1, arg2})
 	stub := fake.TakeStub
 	fakeReturns := fake.takeReturns
 	fake.recordInvocation("Take", []interface{}{arg1, arg2})
@@ -123,7 +122,15 @@ func (fake *FakeArgCounter) TakeArgsForCall(i int) (string, bool) {
 	fake.takeMutex.RLock()
 	defer fake.takeMutex.RUnlock()
 	argsForCall := fake.takeArgsForCall[i]
-	return argsForCall.arg1, argsForCall.arg2
+	return argsForCall.Arg1, argsForCall.Arg2
+}
+
+func (fake *FakeArgCounter) TakeArgs() []FakeArgCounterTakeArgs {
+	fake.takeMutex.RLock()
+	defer fake.takeMutex.RUnlock()
+	args := make([]FakeArgCounterTakeArgs, len(fake.takeArgsForCall))
+	copy(args, fake.takeArgsForCall)
+	return args
 }
 
 func (fake *FakeArgCounter) TakeReturns(result1 error) {
@@ -159,9 +166,18 @@ func (fake *FakeArgCounter) Invocations() map[string][][]interface{} {
 	return copiedInvocations
 }
 
+func (fake *FakeArgCounter) CallOrder() []string {
+	fake.invocationsMutex.RLock()
+	defer fake.invocationsMutex.RUnlock()
+	order := make([]string, len(fake.callOrder))
+	copy(order, fake.callOrder)
+	return order
+}
+
 func (fake *FakeArgCounter) recordInvocation(key string, args []interface{}) {
 	fake.invocationsMutex.Lock()
 	defer fake.invocationsMutex.Unlock()
+	fake.callOrder = append(fake.callOrder, key)
 	if fake.invocations == nil {
 		fake.invocations = map[string][][]interface{}{}
 	}
