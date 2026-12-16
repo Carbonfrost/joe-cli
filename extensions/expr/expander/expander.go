@@ -92,10 +92,9 @@ func (f Func) Expand(key string) any {
 // Prefix provides an expander which looks for and cuts a given prefix
 // and delegates the result to the underlying expander
 func Prefix(p string, e Interface) Interface {
-	prefix := p + "."
-	return Func(func(k string) any {
-		if name, ok := strings.CutPrefix(k, prefix); ok {
-			return e.Expand(name)
+	return PrefixFactory(func(s string) Interface {
+		if s == p {
+			return e
 		}
 		return nil
 	})
@@ -291,7 +290,7 @@ func (d *digExpander) Expand(k string) any {
 		}
 		v = reflect.ValueOf(result)
 	}
-	return v
+	return v.Interface()
 }
 
 // Reflect provides a simple expander around a given value using
