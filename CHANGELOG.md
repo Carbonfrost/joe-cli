@@ -1,30 +1,63 @@
 # Changelog
 
+## v0.26.0 (December 19, 2026)
+
+### New Features
+
+* `Once` (df71b1fe)
+* Bind extension:
+    * `WithFallback` and `OfType` (2de5b93d)
+    * Allow stdout, stderr without cli.Context (7cd01dc2)
+* Expr extension: add `expander.New`; `PrefixFactory` (ddf94bf8)
+* Config extension: sentinels (27860e22)
+* `ExpandCommand` handler (eeccc8cb)
+
+### Bug fixes and improvements
+
+* Allow pseudo-commands to be non-exhaustive (03c164f1)
+* Breaking change: Remove table extension (3247f5d5)
+* Update documentation comments (fb840151)
+* Enable flags to waive required args on parent command (e29cd1de)
+* `RemoveFlag`, `RemoveArg`: support removing self (11a38880)
+* Log extension: rename `LogFormat` to just `Format` (79b581bf)
+* `PseudoCommand`: `AddCommand`, `AddCommands`, `RemoveCommand` target the flag (83a50fc1)
+* Expose `PseudoCommands` from context (77e1fc17)
+* Update `ParseBool` to accept yes and no (d10bf6cc)
+* Bug fix: ensure defer function execution (212d152a)
+* Bug fix: composed handlers need to stop on `ErrSkipCommand` (684feedd)
+* Loosen fixture parsing to exclude trailing whitespace (102a37c4)
+* Chores:
+    * Address lint errors: unused parameters (4bcd1408)
+    * Address linter errors (c9fa1f3d)
+    * Update dependent versions; regenerate fakes (5d04530e)
+    * Update dependent versions (364027cb)
+
+
 ## v0.25.0 (October 4, 2026)
 
 ### New Features
 
 * Expr extension:
-    * ba550108 `Binding`, `BindingState`
-    * b93d6802 Comma operator
-* 84bdf922 Pseudo commands; show sub-command synopses
-* 366533d8 `WithParent`, `WithArg`, `WithFlag`, `WithCommand`
-* 95bb70f8 Prompt extension: autoconfirm
-* 6bf8fb92 Bind extension: `DurationBinder`
+    * `Binding`, `BindingState` (ba550108)
+    * Comma operator (b93d6802)
+* Pseudo commands; show sub-command synopses (84bdf922)
+* `WithParent`, `WithArg`, `WithFlag`, `WithCommand` (366533d8)
+* Prompt extension: autoconfirm (95bb70f8)
+* Bind extension: `DurationBinder` (6bf8fb92)
 
 ### Bug fixes and improvements
 
-* 62061e53 Include providers on help screen
-* f0d112a4 Marshal extension: expose certain private data with model
-* cf72a63a Bug fix: ensure non-persistent don't double invoke flag actions
-* 53e0ed4b Bug fix: fix `marshal.SetOutput` and `marshal.SetInput` prototypes
-* b95ebc7c Bug fix: stablize order in provider value help text
-* 19419450 Bug fix: ensure value target and command are initialized afterwards
-* 1dd8676c Bug fix: detect duplicate value target names
-* b7bb6188 Fix examples build; update modern Expr compiler
-* 7af62f2a Update test to check for implicitly seen
+* Include providers on help screen (62061e53)
+* Marshal extension: expose certain private data with model (f0d112a4)
+* Bug fix: ensure non-persistent don't double invoke flag actions (cf72a63a)
+* Bug fix: fix `marshal.SetOutput` and `marshal.SetInput` prototypes (53e0ed4b)
+* Bug fix: stablize order in provider value help text (b95ebc7c)
+* Bug fix: ensure value target and command are initialized afterwards (19419450)
+* Bug fix: detect duplicate value target names (1dd8676c)
+* Fix examples build; update modern Expr compiler (b7bb6188)
+* Update test to check for implicitly seen (7af62f2a)
 * Chores:
-    * 46d01520 Update dependent versions
+    * Update dependent versions (46d01520)
 
 
 ## v0.24.0 (October 4, 2026)
