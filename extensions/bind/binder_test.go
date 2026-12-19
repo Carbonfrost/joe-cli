@@ -16,6 +16,7 @@ import (
 	"os"
 	"reflect"
 	"regexp"
+	"strconv"
 	"testing/fstest"
 	"time"
 
@@ -434,6 +435,211 @@ var _ = Describe("Getenv", func() {
 
 })
 
+type optionalString struct {
+	value string
+	found bool
+}
+
+func (o optionalString) Bind(context.Context) (string, error) {
+	return o.value, nil
+}
+
+func (o optionalString) BindOptional(context.Context) (string, bool, error) {
+	return o.value, o.found, nil
+}
+
+var _ = Describe("OfType", func() {
+
+	It("converts to the type", func() {
+		actual, err := bind.OfType[int](bind.Exact("42")).Bind(context.Background())
+		Expect(err).NotTo(HaveOccurred())
+		Expect(actual).To(Equal(42))
+	})
+
+	DescribeTable("conversions",
+		func(src string, expected any, bindFn func(string) (any, error)) {
+			actual, err := bindFn(src)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(actual).To(Equal(expected))
+		},
+		Entry("bool", "true", true, func(s string) (any, error) {
+			return bind.OfType[bool](bind.Exact(s)).Bind(context.Background())
+		}),
+		Entry("float64", "1.5", 1.5, func(s string) (any, error) {
+			return bind.OfType[float64](bind.Exact(s)).Bind(context.Background())
+		}),
+		Entry("duration", "2s", 2*time.Second, func(s string) (any, error) {
+			return bind.OfType[time.Duration](bind.Exact(s)).Bind(context.Background())
+		}),
+		Entry("string", "x", "x", func(s string) (any, error) {
+			return bind.OfType[string](bind.Exact(s)).Bind(context.Background())
+		}),
+		Entry("Value implementation", "a=b", &cli.NameValue{Name: "a", Value: "b"}, func(s string) (any, error) {
+			return bind.OfType[*cli.NameValue](bind.Exact(s)).Bind(context.Background())
+		}),
+	)
+
+	It("returns an error for an invalid string", func() {
+		_, err := bind.OfType[int](bind.Exact("nope")).Bind(context.Background())
+		Expect(err).To(HaveOccurred())
+	})
+
+	It("returns the error from the source", func() {
+		_, err := bind.OfType[int](bind.Getenv("NON_EXISTING_TEST_ENV")).Bind(context.Background())
+		Expect(err).To(MatchError(ContainSubstring("must be set")))
+	})
+
+	Describe("source with BindOptional", func() {
+
+		It("uses the fallback when not found", func() {
+			src := optionalString{found: false}
+			actual, err := bind.OfType(src, 8080).Bind(context.Background())
+			Expect(err).NotTo(HaveOccurred())
+			Expect(actual).To(Equal(8080))
+		})
+
+		It("is the zero value when not found without fallback", func() {
+			actual, err := bind.OfType[int](optionalString{}).Bind(context.Background())
+			Expect(err).NotTo(HaveOccurred())
+			Expect(actual).To(Equal(0))
+		})
+
+		It("ignores the fallback when found", func() {
+			actual, err := bind.OfType(optionalString{"7", true}, 8080).Bind(context.Background())
+			Expect(err).NotTo(HaveOccurred())
+			Expect(actual).To(Equal(7))
+		})
+
+		It("converts an empty value that was found", func() {
+			_, err := bind.OfType(optionalString{"", true}, 8080).Bind(context.Background())
+			Expect(err).To(HaveOccurred())
+		})
+	})
+
+	Describe("source without BindOptional", func() {
+
+		It("treats empty as no value", func() {
+			actual, err := bind.OfType(bind.Exact(""), 8080).Bind(context.Background())
+			Expect(err).NotTo(HaveOccurred())
+			Expect(actual).To(Equal(8080))
+		})
+	})
+
+	Describe("composite binder types", func() {
+		DescribeTable("examples", func(actual any, expected types.GomegaMatcher) {
+			Expect(actual).To(expected)
+		},
+			Entry("File", bind.OfType(bind.Exact("str"), new(cli.File)), BeAssignableToTypeOf(new(bind.FileBinder))),
+			Entry("Duration", bind.OfType(bind.Exact("str"), time.Second), BeAssignableToTypeOf(new(bind.DurationBinder))),
+			Entry("Boolean", bind.OfType(bind.Exact("str"), true), BeAssignableToTypeOf(new(bind.BoolBinder))),
+			Entry("NameValue", bind.OfType(bind.Exact("str"), new(cli.NameValue)), BeAssignableToTypeOf(new(bind.NameValueBinder))),
+		)
+	})
+
+	Describe("StringBinder.OfType", func() {
+
+		It("converts the value of a flag", func() {
+			var actual int
+			app := &cli.App{
+				Flags: []*cli.Flag{
+					{
+						Name: "f",
+						Uses: bind.Call(func(i int) error {
+							actual = i
+							return nil
+						}, bind.String().OfType(5)),
+					},
+				},
+			}
+			Expect(app.RunContext(context.Background(), "app", "-f", "9")).To(Succeed())
+			Expect(actual).To(Equal(9))
+		})
+
+		It("falls back when the flag is not specified", func() {
+			var actual int
+			app := &cli.App{
+				Flags: []*cli.Flag{{Name: "f"}},
+				Action: bind.Call(func(i int) error {
+					actual = i
+					return nil
+				}, bind.String("f").OfType(5)),
+			}
+			Expect(app.RunContext(context.Background(), "app")).To(Succeed())
+			Expect(actual).To(Equal(5))
+		})
+	})
+
+	It("panics with more than one fallback", func() {
+		Expect(func() { bind.OfType(bind.Exact(""), 1, 2) }).To(Panic())
+	})
+
+	It("converts the value of a string flag", func() {
+		var actual int
+		app := &cli.App{
+			Flags: []*cli.Flag{
+				{
+					Name: "f",
+					Uses: bind.Call(func(i int) error {
+						actual = i
+						return nil
+					}, bind.OfType(bind.String(), 5)),
+				},
+			},
+		}
+		Expect(app.RunContext(context.Background(), "app", "-f", "9")).To(Succeed())
+		Expect(actual).To(Equal(9))
+	})
+})
+
+var _ = Describe("WithFallback", func() {
+
+	Describe("source with BindOptional", func() {
+
+		It("uses the fallback when not found", func() {
+			src := optionalString{found: false}
+			actual, err := bind.WithFallback(src, "8080").Bind(context.Background())
+			Expect(err).NotTo(HaveOccurred())
+			Expect(actual).To(Equal("8080"))
+		})
+
+		It("is the zero value when not found without fallback", func() {
+			actual, err := bind.WithFallback[string](optionalString{}).Bind(context.Background())
+			Expect(err).NotTo(HaveOccurred())
+			Expect(actual).To(Equal(""))
+		})
+
+		It("ignores the fallback when found", func() {
+			actual, err := bind.WithFallback(optionalString{"7", true}, "8080").Bind(context.Background())
+			Expect(err).NotTo(HaveOccurred())
+			Expect(actual).To(Equal("7"))
+		})
+	})
+
+	Describe("source without BindOptional", func() {
+
+		It("treats empty as no value", func() {
+			actual, err := bind.WithFallback(bind.Exact(""), "8080").Bind(context.Background())
+			Expect(err).NotTo(HaveOccurred())
+			Expect(actual).To(Equal("8080"))
+		})
+	})
+
+	It("panics with more than one fallback", func() {
+		Expect(func() { bind.WithFallback(bind.Exact(""), "1", "2") }).To(Panic())
+	})
+
+	Describe("composite binder types", func() {
+		DescribeTable("examples", func(actual any, expected types.GomegaMatcher) {
+			Expect(actual).To(expected)
+		},
+			Entry("File", bind.WithFallback(nil, new(cli.File)), BeAssignableToTypeOf(new(bind.FileBinder))),
+			Entry("Duration", bind.WithFallback(nil, time.Second), BeAssignableToTypeOf(new(bind.DurationBinder))),
+			Entry("Boolean", bind.WithFallback(nil, true), BeAssignableToTypeOf(new(bind.BoolBinder))),
+			Entry("NameValue", bind.WithFallback(nil, new(cli.NameValue)), BeAssignableToTypeOf(new(bind.NameValueBinder))),
+		)
+	})
+})
+
 var _ = Describe("FS", func() {
 
 	It("retrieves the FS from context", func() {
@@ -575,6 +781,7 @@ var _ = Describe("Exact", func() {
 			Entry("File", bind.Exact(new(cli.File)), BeAssignableToTypeOf(new(bind.FileBinder))),
 			Entry("Duration", bind.Exact(time.Second), BeAssignableToTypeOf(new(bind.DurationBinder))),
 			Entry("Boolean", bind.Exact(true), BeAssignableToTypeOf(new(bind.BoolBinder))),
+			Entry("String", bind.Exact("s"), BeAssignableToTypeOf(new(bind.StringBinder))),
 			Entry("NameValue", bind.Exact(new(cli.NameValue)), BeAssignableToTypeOf(new(bind.NameValueBinder))),
 		)
 	})
@@ -843,6 +1050,35 @@ var _ = Describe("Seq", func() {
 		return nil, nil
 	})
 
+	var thenFunc = func(in string) (int, error) {
+		return strconv.Atoi(in)
+	}
+
+	Describe("source with BindOptional", func() {
+
+		It("is the zero value when not found", func() {
+			src := optionalString{found: false}
+			actual, err := bind.Seq(src, thenFunc).Bind(context.Background())
+			Expect(err).NotTo(HaveOccurred())
+			Expect(actual).To(Equal(0))
+		})
+
+		It("converts an empty value that was found", func() {
+			_, err := bind.Seq(optionalString{"", true}, thenFunc).Bind(context.Background())
+			Expect(err).To(HaveOccurred())
+		})
+	})
+
+	Describe("source without BindOptional", func() {
+
+		It("applies the then func", func() {
+			actual, err := bind.Seq(bind.Exact("420"), thenFunc).Bind(context.Background())
+			Expect(err).NotTo(HaveOccurred())
+			Expect(actual).To(Equal(420))
+		})
+
+	})
+
 	Describe("composite binder types", func() {
 		DescribeTable("examples", func(actual any, expected types.GomegaMatcher) {
 			Expect(actual).To(expected)
@@ -1021,6 +1257,7 @@ var _ = Describe("Value", func() {
 			Entry("File", bind.Value[*cli.File], BeAssignableToTypeOf(new(bind.FileBinder))),
 			Entry("Duration", bind.Value[time.Duration], BeAssignableToTypeOf(new(bind.DurationBinder))),
 			Entry("Boolean", bind.Value[bool], BeAssignableToTypeOf(new(bind.BoolBinder))),
+			Entry("String", bind.Value[string], BeAssignableToTypeOf(new(bind.StringBinder))),
 			Entry("NameValue", bind.Value[*cli.NameValue], BeAssignableToTypeOf(new(bind.NameValueBinder))),
 		)
 	})

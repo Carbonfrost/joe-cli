@@ -102,12 +102,22 @@ import (
 )
 
 //go:generate go tool counterfeiter -generate
+
 //counterfeiter:generate -o ../../internal/bindfakes . Binder
 
-// Binder provides a strategy for obtaining a value from the context
+// Binder provides a strategy for obtaining a value from the context.
+//
+// A Binder can also provide the following convention, which allows
+// telling a missing value from an empty one:
+//
+//	BindOptional(context.Context) (value T, found bool, err error)
 type Binder[T any] interface {
 	// Bind obtains the value from the context
 	Bind(context.Context) (T, error)
+}
+
+type optionalBinder[T any] interface {
+	BindOptional(context.Context) (T, bool, error)
 }
 
 // Func provides a function that binds
@@ -131,6 +141,10 @@ type exactBinder[V any] struct {
 
 func (b *exactBinder[V]) Bind(_ context.Context) (V, error) {
 	return b.v, nil
+}
+
+func (b *exactBinder[V]) BindOptional(c context.Context) (V, bool, error) {
+	return defaultBindOptional(b.Bind(c))
 }
 
 func (b *exactBinder[V]) Initializer() cli.Action {
@@ -171,10 +185,13 @@ type binderImpliedName interface {
 	SetName(any)
 }
 
+// binderSupportInterface provides all the conventions on Binder this package
+// allows which ensures that they exist when binders are delegated to or composed
 type binderSupportInterface[V any] interface {
 	binderInit
 	binderImpliedName
 	Binder[V]
+	BindOptional(context.Context) (V, bool, error)
 }
 
 type binder[V any] struct {
@@ -217,6 +234,10 @@ func (b *binderSupport[V]) prototypeThunk(fn func() *cli.Prototype) cli.Action {
 
 func (b *binder[V]) Bind(c context.Context) (V, error) {
 	return b.lookupValue(cli.FromContext(c), b.binderSupport.name()), nil
+}
+
+func (b *binder[V]) BindOptional(c context.Context) (V, bool, error) {
+	return defaultBindOptional(b.Bind(c))
 }
 
 // NewActionBinder provides a binder which also provides an action.
@@ -309,6 +330,10 @@ func (b *occurrencesBinder[V]) Bind(ctx context.Context) (V, error) {
 	return b.values[min(occurs, len(b.values)-1)], nil
 }
 
+func (b *occurrencesBinder[V]) BindOptional(ctx context.Context) (V, bool, error) {
+	return defaultBindOptional(b.Bind(ctx))
+}
+
 func (b *occurrencesBinder[V]) Initializer() cli.Action {
 	return b.boolFlag()
 }
@@ -320,6 +345,10 @@ type occurrenceCountBinder struct {
 func (b *occurrenceCountBinder) Bind(c context.Context) (int, error) {
 	occurs := cli.FromContext(c).Occurrences(b.name())
 	return occurs, nil
+}
+
+func (b *occurrenceCountBinder) BindOptional(c context.Context) (int, bool, error) {
+	return defaultBindOptional(b.Bind(c))
 }
 
 func (b *occurrenceCountBinder) Initializer() cli.Action {
@@ -460,8 +489,8 @@ func Bool(nameopt ...any) *BoolBinder {
 // argument by index.
 // When present in the Uses pipeline, this also sets up the corresponding flag or
 // arg with a reasonable default of the same type.
-func String(nameopt ...any) Binder[string] {
-	return byName((*cli.Context).String, nameopt)
+func String(nameopt ...any) *StringBinder {
+	return wrapWithComposite(byName((*cli.Context).String, nameopt)).(*StringBinder)
 }
 
 // List obtains a binder that obtains a value from the context. If the name is
@@ -759,6 +788,24 @@ func (b *BoolBinder) Negated() Binder[bool] {
 	})
 }
 
+// StringBinder is a [Binder] for string values. In addition to the standard
+// Binder interface it exposes derived bindings such as [StringBinder.OfType].
+type StringBinder struct {
+	binderSupportInterface[string]
+}
+
+// Bind obtains the string value from the context
+func (b *StringBinder) Bind(c context.Context) (string, error) {
+	return b.binderSupportInterface.Bind(c)
+}
+
+// OfType converts the string to T. See [OfType] for the conversions and for
+// how the fallback is used; because the source is a flag or arg, the empty
+// string means no value.
+func (b *StringBinder) OfType[T any](fallbackopt ...T) Binder[T] {
+	return OfType(b, fallbackopt...)
+}
+
 // DurationBinder provides a binder for [time.Duration]
 type DurationBinder struct {
 	binderSupportInterface[time.Duration]
@@ -861,6 +908,130 @@ func (f *NameValueBinder) Value() Binder[string] {
 	})
 }
 
+func defaultBindOptional[T any](result T, err error) (T, bool, error) {
+	rv := reflect.ValueOf(result)
+	isZero := rv.IsValid() && rv.IsZero()
+	return result, !isZero, err
+}
+
+// WithFallback implements a binder which can fall back to the
+// given value. When the src binder returns the zero value, the
+// fallback is used, or the zero value of T if there is no
+// fallback given. As a special case, src may implement BindOptional,
+// as described in [Binder] to determine whether the fallback is
+// used.
+func WithFallback[T any](src Binder[T], fallbackopt ...T) Binder[T] {
+	if len(fallbackopt) > 1 {
+		panic("expected zero or one arg")
+	}
+
+	return wrapWithComposite(&withFallbackBinder[T]{newDelegate(src), fallbackopt}).(Binder[T])
+}
+
+type withFallbackBinder[T any] struct {
+	*delegateBinder[T]
+	fallback []T
+}
+
+func (b *withFallbackBinder[T]) Bind(c context.Context) (result T, err error) {
+	s, found, err := defaultLookupBind(b.src(), c)
+	if err != nil {
+		return result, err
+	}
+	if found {
+		return s, nil
+	}
+	if !found && len(b.fallback) > 0 {
+		return b.fallback[0], nil
+	}
+	return result, nil
+}
+
+type delegateBinder[T any] struct {
+	Binder[T]
+}
+
+func newDelegate[T any](src Binder[T]) *delegateBinder[T] {
+	return &delegateBinder[T]{src}
+}
+
+func (d *delegateBinder[V]) BindOptional(c context.Context) (V, bool, error) {
+	return defaultBindOptional(d.src().Bind(c))
+}
+
+func (d *delegateBinder[T]) src() Binder[T] {
+	return d.Binder
+}
+
+func (d *delegateBinder[_]) Initializer() cli.Action {
+	if i, ok := d.src().(binderInit); ok {
+		return i.Initializer()
+	}
+	return nil
+}
+
+func (d *delegateBinder[_]) SetName(name any) {
+	if try, ok := d.src().(binderImpliedName); ok {
+		try.SetName(name)
+	}
+}
+
+func defaultLookupBind[T any](src Binder[T], c context.Context) (result T, found bool, err error) {
+	if o, ok := src.(optionalBinder[T]); ok {
+		return o.BindOptional(c)
+	}
+	s, err := src.Bind(c)
+	if err != nil {
+		return s, false, err
+	}
+	rv := reflect.ValueOf(s)
+	isZero := rv.IsValid() && rv.IsZero()
+	return s, !isZero, nil
+}
+
+// OfType converts a binder of string into a binder of T. The string is
+// converted in the same way as setting the value of a flag or arg whose
+// value is T, so any type described in [cli.Value] works, and an invalid
+// string is an error.
+//
+// If the source has no value, the fallback is used, or the zero value of T if
+// there is no fallback. A source reports that it has no value by implementing
+// BindOptional (see [Binder]). For a source that doesn't, such as [String],
+// the empty string means no value. The fallback is not converted, and it is
+// not used for a source that has a value, including one that is empty.
+func OfType[T any](src Binder[string], fallbackopt ...T) Binder[T] {
+	if len(fallbackopt) > 1 {
+		panic("expected zero or one arg")
+	}
+	return WithFallback(&ofTypeBinder[T]{newDelegate(src)}, fallbackopt...)
+}
+
+type ofTypeBinder[T any] struct {
+	*delegateBinder[string]
+}
+
+func (b *ofTypeBinder[T]) Bind(c context.Context) (T, error) {
+	result, _, err := b.BindOptional(c)
+	return result, err
+}
+
+func (b *ofTypeBinder[T]) BindOptional(c context.Context) (result T, found bool, err error) {
+	s, found, err := defaultLookupBind(b.src(), c)
+	if !found || err != nil {
+		return result, false, err
+	}
+
+	// Same conversions as SetValue; *T is unwrapped when T is itself a Value
+	dest := support.BindSupportedValue(new(T))
+	if err := cli.Set(dest, s); err != nil {
+		return result, true, err
+	}
+	if v, ok := dest.(T); ok {
+		return v, true, nil
+	}
+	return *dest.(*T), true, nil
+}
+
 // Seq applies an additional function to a binding. As a special case, if the original binder
 // implements additional conventions, those are propagated into the result.
 func Seq[T, U any](binder Binder[T], then func(T) (U, error)) Binder[U] {
@@ -890,13 +1061,24 @@ type thenBinder[T, U any] struct {
 	thunk  func(context.Context, T) (U, error)
 }
 
+func (b *thenBinder[_, U]) BindOptional(c context.Context) (U, bool, error) {
+	u, found, err := b.lookup(c)
+	return u, found, err
+}
+
 func (b *thenBinder[_, U]) Bind(c context.Context) (U, error) {
-	t, err := b.binder.Bind(c)
-	if err != nil {
+	u, _, err := b.lookup(c)
+	return u, err
+}
+
+func (b *thenBinder[_, U]) lookup(c context.Context) (U, bool, error) {
+	t, found, err := defaultLookupBind(b.binder, c)
+	if !found || err != nil {
 		var zero U
-		return zero, err
+		return zero, false, err
 	}
-	return b.thunk(c, t)
+	result, err := b.thunk(c, t)
+	return result, true, err
 }
 
 func (b *thenBinder[_, _]) Initializer() cli.Action {
@@ -915,6 +1097,8 @@ func (b *thenBinder[_, _]) SetName(name any) {
 func wrapWithComposite[V any](in binderSupportInterface[V]) any {
 	var zero V
 	switch any(zero).(type) {
+	case string:
+		return &StringBinder{in.(binderSupportInterface[string])}
 	case bool:
 		return &BoolBinder{in.(binderSupportInterface[bool])}
 	case time.Duration:
@@ -939,7 +1123,10 @@ var (
 	_ binderSupportInterface[any] = (*binder[any])(nil)
 	_ binderSupportInterface[any] = (*exactBinder[any])(nil)
 	_ binderSupportInterface[any] = (*occurrencesBinder[any])(nil)
+	_ binderSupportInterface[any] = (*withFallbackBinder[any])(nil)
+	_ binderSupportInterface[any] = (*delegateBinder[any])(nil)
 	_ Binder[*cli.File]           = (*FileBinder)(nil)
 	_ Binder[bool]                = (*BoolBinder)(nil)
+	_ Binder[string]              = (*StringBinder)(nil)
 	_ Binder[*cli.NameValue]      = (*NameValueBinder)(nil)
 )
