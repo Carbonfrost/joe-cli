@@ -1,9 +1,10 @@
 usage: dns-sd [--quiet] --enumerate
        dns-sd [--quiet] --browse <type>
-       dns-sd [--verbose] [--quiet] <name>
+       dns-sd [--verbose] [--[no-]cache] [--quiet] <name>
        dns-sd {--help | --version}
 
-  -v, --verbose  
+  -v, --verbose
+      --cache
   -q, --quiet
   -h, --help     Display this help screen then exit
       --version  Print the build version then exit

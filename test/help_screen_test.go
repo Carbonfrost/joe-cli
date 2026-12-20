@@ -196,6 +196,7 @@ var _ = Describe("help screen", HelpScreen, func() {
 			Action: func() {},
 			Flags: []*cli.Flag{
 				{Name: "verbose", Aliases: []string{"v"}, Value: cli.Bool(), Options: cli.NonPersistent},
+				{Name: "cache", Value: cli.Bool(), Options: cli.NonPersistent | cli.No},
 				{Name: "quiet", Aliases: []string{"q"}, Value: cli.Bool()},
 				{
 					Name:    "enumerate",
