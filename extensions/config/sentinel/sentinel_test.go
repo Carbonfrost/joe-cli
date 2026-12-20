@@ -10,6 +10,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	cli "github.com/Carbonfrost/joe-cli"
@@ -296,6 +297,177 @@ var _ = Describe("File", func() {
 		s := sentinel.New(sentinel.OnNthStartup(1))
 		Expect(s.Active().Matches(context.Background())).To(BeFalse())
 		Expect(s.State()).To(BeNil())
+	})
+
+	Describe("SetActive", func() {
+
+		var (
+			maintenance *sentinel.File
+			ran         bool
+		)
+
+		BeforeEach(func() {
+			ran = false
+		})
+
+		// runWith runs the app with the flags, using the rules on a sentinel
+		// named "maint" that checks the given filter in its Before pipeline
+		runWith := func(filter func(*sentinel.File) cli.ContextFilter, args string, opts ...sentinel.Option) error {
+			maintenance = sentinel.New(append([]sentinel.Option{
+				sentinel.WithDir(dir), sentinel.WithName("maint"),
+			}, opts...)...)
+			ran = false
+			app := &cli.App{
+				Name: "myapp",
+				Uses: maintenance,
+				Flags: []*cli.Flag{
+					{
+						Name:    "check-for-updates",
+						Options: cli.No,
+						Uses:    sentinel.SetActive(maintenance),
+					},
+				},
+				Action: cli.IfMatch(filter(maintenance), cli.ActionOf(func() { ran = true })),
+			}
+			return app.RunContext(context.Background(), append([]string{"myapp"}, strings.Fields(args)...)...)
+		}
+
+		byFile := func(f *sentinel.File) cli.ContextFilter { return f.Active() }
+		byName := func(*sentinel.File) cli.ContextFilter { return sentinel.Active("maint") }
+
+		DescribeTable("flags",
+			func(filter func(*sentinel.File) cli.ContextFilter, args string, rule sentinel.Option, expected bool) {
+				Expect(runWith(filter, args, rule)).To(Succeed())
+				Expect(ran).To(Equal(expected))
+			},
+			Entry("positive flag activates", byFile, "--check-for-updates", sentinel.OnNthStartup(99), true),
+			Entry("negative flag deactivates", byFile, "--no-check-for-updates", sentinel.OnNthStartup(1), false),
+			Entry("no flag defers to rules (active)", byFile, "", sentinel.OnNthStartup(1), true),
+			Entry("no flag defers to rules (inactive)", byFile, "", sentinel.OnNthStartup(99), false),
+			Entry("positive flag by name", byName, "--check-for-updates", sentinel.OnNthStartup(99), true),
+			Entry("negative flag by name", byName, "--no-check-for-updates", sentinel.OnNthStartup(1), false),
+		)
+
+		DescribeTable("takes effect in the Before pipeline of the app",
+			func(args string, rule sentinel.Option, expected bool) {
+				s := sentinel.New(sentinel.WithDir(dir), rule)
+				app := &cli.App{
+					Name:   "myapp",
+					Uses:   s,
+					Before: cli.IfMatch(s.Active(), cli.ActionOf(func() { ran = true })),
+					Flags: []*cli.Flag{
+						{Name: "check-for-updates", Options: cli.No, Uses: sentinel.SetActive(s)},
+					},
+				}
+				Expect(app.RunContext(context.Background(), append([]string{"myapp"}, strings.Fields(args)...)...)).To(Succeed())
+				Expect(ran).To(Equal(expected))
+			},
+			Entry("positive", "--check-for-updates", sentinel.OnNthStartup(99), true),
+			Entry("negative", "--no-check-for-updates", sentinel.OnNthStartup(1), false),
+			Entry("unspecified", "", sentinel.OnNthStartup(1), true),
+		)
+
+		It("uses an explicit value in preference to the flag", func() {
+			s := sentinel.New(sentinel.WithDir(dir), sentinel.OnNthStartup(1))
+			app := &cli.App{
+				Name: "myapp",
+				Uses: s,
+				Flags: []*cli.Flag{
+					{Name: "skip", Uses: sentinel.SetActive(s, false)},
+					{Name: "force", Uses: sentinel.SetActive(s, true)},
+				},
+			}
+			Expect(app.RunContext(context.Background(), "myapp", "--skip")).To(Succeed())
+			Expect(s.IsActive()).To(BeFalse())
+
+			Expect(app.RunContext(context.Background(), "myapp", "--force")).To(Succeed())
+			Expect(s.IsActive()).To(BeTrue())
+		})
+
+		It("provides a prototype with the name of the sentinel", func() {
+			s := sentinel.New(sentinel.WithName("check-for-updates"))
+			app := &cli.App{
+				Name:  "myapp",
+				Uses:  s,
+				Flags: []*cli.Flag{{Uses: sentinel.SetActive(s)}},
+			}
+			_, err := app.Initialize(context.Background())
+			Expect(err).NotTo(HaveOccurred())
+			Expect(app.Flags[0].Name).To(Equal("check-for-updates"))
+		})
+
+		It("records the override in the sentinel file", func() {
+			Expect(runWith(byFile, "--check-for-updates", sentinel.OnNthStartup(99))).To(Succeed())
+			Expect(runWith(byFile, "")).To(Succeed())
+			Expect(maintenance.State().LastActive()).NotTo(BeZero())
+
+			Expect(runWith(byFile, "--no-check-for-updates", sentinel.OnEveryNthStartup(1))).To(Succeed())
+			Expect(runWith(byFile, "")).To(Succeed())
+			Expect(maintenance.State().Count()).To(Equal(3))
+		})
+
+		It("overrides directly", func() {
+			s, _ := func() (*sentinel.File, error) {
+				s := sentinel.New(sentinel.WithDir(dir), sentinel.OnNthStartup(1))
+				app := &cli.App{Name: "myapp", Uses: s}
+				return s, app.RunContext(context.Background(), "myapp")
+			}()
+			Expect(s.IsActive()).To(BeTrue())
+			s.SetActive(false)
+			Expect(s.IsActive()).To(BeFalse())
+		})
+
+		It("reports an error for an unknown name", func() {
+			app := &cli.App{
+				Name:  "myapp",
+				Flags: []*cli.Flag{{Name: "f", Uses: sentinel.SetActive("nope")}},
+			}
+			err := app.RunContext(context.Background(), "myapp", "--f")
+			Expect(err).To(MatchError(ContainSubstring(`no sentinel named "nope"`)))
+		})
+
+		It("panics for unsupported sentinels", func() {
+			Expect(func() { sentinel.SetActive(42) }).To(Panic())
+			Expect(func() { sentinel.SetActive("a", true, false) }).To(Panic())
+		})
+	})
+
+	Describe("FromContext", func() {
+
+		It("retrieves by name", func() {
+			var found *sentinel.File
+			s := sentinel.New(sentinel.WithDir(dir), sentinel.WithName("n"))
+			app := &cli.App{
+				Name: "myapp",
+				Uses: s,
+				Action: cli.ActionOf(func(ctx context.Context) {
+					found = sentinel.FromContext(ctx, "n")
+				}),
+			}
+			Expect(app.RunContext(context.Background(), "myapp")).To(Succeed())
+			Expect(found).To(BeIdenticalTo(s))
+		})
+
+		It("retrieves by derived name", func() {
+			var found *sentinel.File
+			s := sentinel.New(sentinel.WithDir(dir))
+			app := &cli.App{
+				Name: "myapp",
+				Commands: []*cli.Command{{
+					Name: "sub",
+					Uses: s,
+					Action: cli.ActionOf(func(ctx context.Context) {
+						found = sentinel.FromContext(ctx, "myapp-sub")
+					}),
+				}},
+			}
+			Expect(app.RunContext(context.Background(), "myapp", "sub")).To(Succeed())
+			Expect(found).To(BeIdenticalTo(s))
+		})
+
+		It("is nil when not found", func() {
+			Expect(sentinel.FromContext(context.Background(), "n")).To(BeNil())
+		})
 	})
 
 	It("reports an error when used outside the Uses pipeline", func() {

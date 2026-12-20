@@ -26,6 +26,10 @@
 //	    Uses:   maintenance,
 //	    Before: cli.IfMatch(maintenance.Active(), checkForUpdates),
 //	}
+//
+// Whether a sentinel is active can also be overridden for a single run, such
+// as by a flag. Use [SetActive] to define flags like --check-for-updates and
+// --no-check-for-updates.
 package sentinel
 
 import (
@@ -35,7 +39,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	cli "github.com/Carbonfrost/joe-cli"
@@ -58,9 +64,12 @@ type File struct {
 	exitSuccess bool
 	rules       []Rule
 
-	path   string
-	state  *State
-	active bool
+	path     string
+	id       string
+	state    *State
+	active   bool
+	override *bool
+	sources  []func() (value, ok bool)
 }
 
 // Option provides an option for configuring a sentinel file
@@ -72,6 +81,25 @@ type optionFunc func(*File)
 
 type activeFilter struct {
 	f *File
+}
+
+type nameFilter struct {
+	name string
+}
+
+type services struct {
+	mu    sync.RWMutex
+	files map[string]*File
+}
+
+type servicesKeyType struct{}
+
+var servicesKey servicesKeyType
+
+func init() {
+	cli.Extend(cli.WithContext(func(ctx context.Context) context.Context {
+		return context.WithValue(ctx, servicesKey, &services{files: map[string]*File{}})
+	}))
 }
 
 const (
@@ -133,13 +161,18 @@ func (f *File) Execute(ctx context.Context) error {
 		return err
 	}
 	f.path = path
+	f.id = f.resolveName(c)
 	f.state = newState(load(path), time.Now())
 	f.active = f.evaluate(ctx)
 
-	err = c.Before(cli.ActionOf(func() {
+	err = c.Before(cli.ActionOf(func(ctx context.Context) {
+		// The services are not available until after the Uses pipeline
+		if svc, ok := ctx.Value(servicesKey).(*services); ok {
+			svc.register(f)
+		}
 		pending := f.state.prev
 		if !f.exitSuccess {
-			pending = f.state.recorded(f.active)
+			pending = f.state.recorded(f.IsActive())
 		}
 		pending.Failed = true
 		f.write(pending)
@@ -148,8 +181,144 @@ func (f *File) Execute(ctx context.Context) error {
 		return err
 	}
 	return c.After(cli.ActionOf(func() {
-		f.write(f.state.recorded(f.active))
+		f.write(f.state.recorded(f.IsActive()))
 	}))
+}
+
+// FromContext retrieves a sentinel by name from the context. The name is
+// the name specified using [WithName] or, when that was not specified, the name
+// that was derived from the context path of the target where the sentinel is
+// used. It returns nil if the sentinel has not been set up in the context.
+func FromContext(ctx context.Context, name string) *File {
+	svc, ok := ctx.Value(servicesKey).(*services)
+	if !ok {
+		return nil
+	}
+	return svc.lookup(name)
+}
+
+func (s *services) register(f *File) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.files[f.id] = f
+}
+
+func (s *services) lookup(name string) *File {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.files[name]
+}
+
+// Active obtains a filter which matches when the sentinel with the given name
+// is active for the current startup. The sentinel is retrieved from the
+// context (see [FromContext]). The filter does not match if there is no such
+// sentinel.
+func Active(name string) cli.ContextFilter {
+	return nameFilter{name}
+}
+
+// SetActive provides an action which overrides whether a sentinel is active
+// for the current run of the app, regardless of the evaluation of its rules
+// and the contents of the sentinel file (see [File.SetActive]).
+// The sentinel is either a *File or the name of a sentinel (see [FromContext]).
+// If value is specified, it is the value to set. Otherwise, the value is read
+// from the flag or argument.
+//
+// The action provides a prototype which makes it suitable to define a flag
+// that triggers or suppresses the sentinel. The prototype sets the name of
+// the flag to the name of the sentinel, if known, and its value to a bool.
+// Using the [cli.No] option for the flag provides a corresponding flag to
+// suppress the sentinel.
+//
+//	&cli.Flag{
+//	    Name:    "check-for-updates",
+//	    Options: cli.No,
+//	    Uses:    sentinel.SetActive(maintenance),
+//	}
+//
+// When used with a flag or argument, the override applies only if it was
+// specified. When the sentinel is a *File, the override is in effect as soon as
+// the command line has been parsed, which is before the Before pipelines run.
+// When the sentinel is identified by name, it can't be found until
+// the Before pipeline runs, so the override is applied then, which is
+// after the Before pipeline of the parent command.
+func SetActive(sentinel any, value ...bool) cli.Action {
+	if len(value) > 1 {
+		panic("expected 0 or 1 args for value")
+	}
+
+	var name string
+	file, _ := sentinel.(*File)
+	switch s := sentinel.(type) {
+	case *File:
+		name = s.name
+	case string:
+		name = s
+	default:
+		panic(fmt.Sprintf("sentinel: expected *File or string for sentinel, but got %T", sentinel))
+	}
+
+	// resolve gets the override requested by the context, if any
+	resolve := func(c *cli.Context) (bool, bool) {
+		if len(value) > 0 {
+			return value[0], overrideRequested(c)
+		}
+		return c.Bool(""), overrideRequested(c)
+	}
+
+	apply := func(c *cli.Context) error {
+		f := file
+		if f == nil {
+			f = FromContext(c, name)
+		}
+		if f == nil {
+			return fmt.Errorf("sentinel: no sentinel named %q in context", name)
+		}
+		if v, ok := resolve(c); ok {
+			f.SetActive(v)
+		}
+		return nil
+	}
+
+	return cli.Pipeline(
+		&cli.Prototype{
+			Name:  name,
+			Value: new(bool),
+		},
+		cli.ActionFunc(func(c *cli.Context) error {
+			if !c.IsInitializing() {
+				return apply(c)
+			}
+			if file != nil {
+				// Read lazily so that the override takes effect as soon as
+				// the command line is parsed
+				file.sources = append(file.sources, func() (bool, bool) { return resolve(c) })
+			}
+			return c.Before(cli.ActionFunc(apply))
+		}),
+	)
+}
+
+// overrideRequested gets whether the context calls for an override. Flags and
+// args apply the override only when specified, either directly or using the
+// flag which is added by the cli.No option.
+func overrideRequested(c *cli.Context) bool {
+	switch {
+	case c.IsFlag():
+		return c.Seen("") || c.Seen("no-"+c.Flag().Name)
+	case c.IsArg():
+		return c.Seen("")
+	}
+	return true
+}
+
+// SetActive overrides whether the sentinel is active for the current run of
+// the app. The override applies regardless of what the rules evaluate to and
+// what is recorded in the sentinel file. It also determines whether the startup
+// is recorded as one where the sentinel was active. The rules are still
+// evaluated so that they can store values.
+func (f *File) SetActive(value bool) {
+	f.override = &value
 }
 
 // Active obtains a filter which matches when the sentinel is active for the
@@ -159,8 +328,17 @@ func (f *File) Active() cli.ContextFilter {
 	return activeFilter{f}
 }
 
-// IsActive gets whether the sentinel is active for the current startup
+// IsActive gets whether the sentinel is active for the current startup. If an
+// override was set (see [File.SetActive]), it is the value of the override.
 func (f *File) IsActive() bool {
+	if f.override != nil {
+		return *f.override
+	}
+	for _, src := range slices.Backward(f.sources) {
+		if v, ok := src(); ok {
+			return v
+		}
+	}
 	return f.state != nil && f.active
 }
 
@@ -203,15 +381,18 @@ func (f *File) resolvePath(c *cli.Context) (string, error) {
 		dir = filepath.Join(cache, sanitize(appName), dirName)
 	}
 
-	name := f.name
-	if name == "" {
-		name = strings.Join(path, "-")
-	}
-	name = sanitize(name)
+	name := sanitize(f.resolveName(c))
 	if name == "" {
 		name = fallbackName
 	}
 	return filepath.Join(dir, name), nil
+}
+
+func (f *File) resolveName(c *cli.Context) string {
+	if f.name != "" {
+		return f.name
+	}
+	return strings.Join(c.Path(), "-")
 }
 
 // load reads the sentinel file. A missing, unreadable, or corrupt file is
@@ -278,6 +459,11 @@ func (a activeFilter) Matches(context.Context) bool {
 	return a.f.IsActive()
 }
 
+func (a nameFilter) Matches(ctx context.Context) bool {
+	f := FromContext(ctx, a.name)
+	return f != nil && f.IsActive()
+}
+
 func (o optionFunc) apply(f *File) {
 	o(f)
 }
@@ -285,5 +471,6 @@ func (o optionFunc) apply(f *File) {
 var (
 	_ cli.Action        = (*File)(nil)
 	_ cli.ContextFilter = activeFilter{}
+	_ cli.ContextFilter = nameFilter{}
 	_ Option            = optionFunc(nil)
 )
