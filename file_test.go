@@ -107,7 +107,7 @@ var _ = Describe("File", func() {
 
 			BeforeEach(func() {
 				SkipOnWindows()
-				name = filepath.Join(os.TempDir(), "nonexistent")
+				name = filepath.Join(GinkgoT().TempDir(), "nonexistent")
 				arguments = "app " + name
 				value = new(cli.File)
 			})
@@ -145,7 +145,7 @@ var _ = Describe("File", func() {
 
 			BeforeEach(func() {
 				SkipOnWindows()
-				name = filepath.Join(os.TempDir(), "nonexistent")
+				name = filepath.Join(GinkgoT().TempDir(), "nonexistent")
 				arguments = "app " + name
 				value = new(string)
 			})
