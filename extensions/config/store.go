@@ -18,7 +18,6 @@ import (
 // a "dig" algorithm to traverse hierarchical names.
 type Store interface {
 	cli.Lookup
-	Has(name any) bool
 }
 
 // ReloadableStore provides a store which can be reloaded.
@@ -38,13 +37,6 @@ type Loader interface {
 	Load(context.Context) (Store, error)
 }
 
-// NewStore provides a store that wraps a lookup
-func NewStore(base cli.Lookup, has func(string) bool) Store {
-	return wrapperStore{
-		Lookup: base, has: has,
-	}
-}
-
 // FromValues creates a store from the specified values
 func FromValues(values ...Value) (Store, error) {
 	lv := cli.LookupValues{}
@@ -59,27 +51,10 @@ func FromValues(values ...Value) (Store, error) {
 			lv[v.Name] = v.Value
 		}
 	}
-	return NewStore(lv, func(key string) bool {
-		_, ok := lv[key]
-		return ok
-	}), nil
+	return lv, nil
 }
 
-type wrapperStore struct {
-	cli.Lookup
-	has func(string) bool
-}
-
-var empty = wrapperStore{
-	Lookup: cli.EmptyLookup,
-	has: func(string) bool {
-		return false
-	},
-}
-
-func (w wrapperStore) Has(v any) bool {
-	return w.has(nameToString(v))
-}
+var empty = cli.EmptyLookup
 
 // WithLoader specifies a loader that can be used to generate the store.
 func WithLoader(l Loader) Option {

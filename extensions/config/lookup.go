@@ -385,12 +385,6 @@ func (v Values) BigFloat(k any) *big.Float {
 	return nil
 }
 
-// Has reports whether the key is present.
-func (v Values) Has(k any) bool {
-	_, ok := v[nameToString(k)]
-	return ok
-}
-
 // Bool obtains the value and converts it to a bool
 func (c *Config) Bool(name any) bool {
 	return c.Store().Bool(name)
@@ -534,11 +528,6 @@ func (c *Config) Interface(name any) (any, bool) {
 // Value obtains the value and converts it to Value
 func (c *Config) Value(name any) any {
 	return c.Store().Value(name)
-}
-
-// Has determines whether the configuration value exists
-func (c *Config) Has(name any) bool {
-	return c.Store().Has(name)
 }
 
 var _ Store = (*Config)(nil)

@@ -42,7 +42,7 @@ var _ = Describe("Config", func() {
 			Uses: config.New(
 				config.WithLoader(&configfakes.FakeLoader{
 					LoadStub: func(context.Context) (config.Store, error) {
-						return alwaysHas{cli.LookupValues{"context": "uv"}}, nil
+						return cli.LookupValues{"context": "uv"}, nil
 					},
 				}),
 			),
@@ -100,7 +100,6 @@ var _ = Describe("Config", func() {
 			var c *config.Config
 			store := c.Store()
 			Expect(store).NotTo(BeNil())
-			Expect(store.Has("anything")).To(BeFalse())
 			Expect(store.String("anything")).To(Equal(""))
 			Expect(store.Int("anything")).To(Equal(0))
 		})
@@ -109,16 +108,14 @@ var _ = Describe("Config", func() {
 			c := &config.Config{}
 			store := c.Store()
 			Expect(store).NotTo(BeNil())
-			Expect(store.Has("anything")).To(BeFalse())
 			Expect(store.String("anything")).To(Equal(""))
 			Expect(store.Int("anything")).To(Equal(0))
 		})
 
 		It("returns actual store when set", func() {
-			c := config.New(config.WithStore(alwaysHas{cli.LookupValues{"key": "value"}}))
+			c := config.New(config.WithStore(cli.LookupValues{"key": "value"}))
 			store := c.Store()
 			Expect(store).NotTo(BeNil())
-			Expect(store.Has("key")).To(BeTrue())
 			Expect(store.String("key")).To(Equal("value"))
 		})
 
@@ -130,7 +127,7 @@ var _ = Describe("Config", func() {
 			func(v any, lookup func(*config.Config) any, expected types.GomegaMatcher) {
 
 				It("delegates to store nominal", func() {
-					lk := config.New(config.WithStore(alwaysHas{cli.LookupValues{"a": v}}))
+					lk := config.New(config.WithStore(cli.LookupValues{"a": v}))
 					Expect(lookup(lk)).To(expected)
 					Expect(lk.Value("a")).To(expected)
 				})
@@ -297,11 +294,3 @@ var _ = Describe("Config", func() {
 	})
 
 })
-
-type alwaysHas struct {
-	cli.Lookup
-}
-
-func (alwaysHas) Has(any) bool {
-	return true
-}
