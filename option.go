@@ -345,8 +345,8 @@ var (
 		RightToLeft:             setInternalFlag(internalFlagRightToLeft),
 		PreventSetup:            Initializer(setInternalFlag(internalFlagTaintSetup)),
 		EachOccurrence:          setInternalFlag(internalFlagEachOccurrence),
-		AllowFileReference:      actionFunc(allowFileReferenceOpt),
-		FileReference:           actionFunc(fileReferenceOpt),
+		AllowFileReference:      allowFileReferenceOpt(),
+		FileReference:           fileReferenceOpt(),
 		SortedFlags:             Before(ActionFunc(sortedFlagsOpt)),
 		SortedCommands:          Before(ActionFunc(sortedCommandsOpt)),
 		SortedExprs:             Before(ActionFunc(sortedExprsOpt)),
@@ -833,12 +833,18 @@ func eachOccurrenceOpt() MiddlewareFunc {
 	})
 }
 
-func allowFileReferenceOpt(c context.Context) error {
-	return Do(c, Transform(TransformOptionalFileReference(FromContext(c).actualFS())))
+func allowFileReferenceOpt() Action {
+	return TransformFS(applyVarArgs(TransformOptionalFileReference))
 }
 
-func fileReferenceOpt(c context.Context) error {
-	return Do(c, Transform(TransformFileReference(FromContext(c).actualFS())))
+func fileReferenceOpt() Action {
+	return TransformFS(applyVarArgs(TransformFileReference))
+}
+
+func applyVarArgs[T, R any](fn func(...T) R) func(T) R {
+	return func(t T) R {
+		return fn(t)
+	}
 }
 
 func sortedFlagsOpt(c *Context) error {

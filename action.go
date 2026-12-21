@@ -1846,6 +1846,24 @@ func Transform(fn TransformFunc) Action {
 	return actionThunk1((*Context).SetTransform, fn)
 }
 
+// TransformFS defines how to interpret raw values passed to a flag or arg and
+// using a file system, which is specified to fn, to compute the actual TransformFunc
+// to use. Refer to [Transform] for more information on how transforms are used.
+func TransformFS(fn func(fs.FS) TransformFunc) Action {
+	return ActionFunc(func(c *Context) error {
+		return Do(c, Transform(fn(c.actualFS())))
+	})
+}
+
+// ValueTransformFS sets the transform that applies to the syntax of the value in
+// NameValue, NameValues, or Map and with the specified file system.  Refer to
+// [ValueTransform] for how it parses.
+func ValueTransformFS(fn func(fs.FS) TransformFunc) Action {
+	return ActionFunc(func(c *Context) error {
+		return Do(c, ValueTransform(fn(c.actualFS())))
+	})
+}
+
 // ValueTransform sets the transform that applies to the syntax of the value in
 // NameValue, NameValues, or Map.  The first occurrence of an unescaped equal sign is treated
 // as the delimiter between the name and value (as with any of the types just mentioned).

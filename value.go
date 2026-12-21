@@ -6,7 +6,6 @@ package cli
 
 import (
 	"bytes"
-	"context"
 	"encoding"
 	"encoding/hex"
 	"errors"
@@ -735,9 +734,7 @@ func (v *NameValue) AllowFileReferenceFlag() Prototype {
 // Initializer gets the initializer for use with the NameValue
 func (v *NameValue) Initializer() Action {
 	if v.AllowFileReference {
-		return actionFunc(func(c context.Context) error {
-			return Do(c, ValueTransform(TransformOptionalFileReference(FromContext(c).actualFS())))
-		})
+		return ValueTransformFS(applyVarArgs(TransformOptionalFileReference))
 	}
 	return nil
 }
