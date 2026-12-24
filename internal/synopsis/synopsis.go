@@ -34,13 +34,11 @@ type argCounterUsage interface {
 }
 
 type Command struct {
-	Name         string
-	Flags        map[OptionGroup][]*Flag
-	Args         []*Arg
-	RequiredArgs []*Arg
-	OptionalArgs []*Arg
-	RTL          bool
-	Style        Style
+	Name  string
+	Flags map[OptionGroup][]*Flag
+	Args  []*Arg
+	RTL   bool
+	Style Style
 
 	// CondenseCategories causes flags with a SynopsisCategory set to be condensed
 	// into groups
@@ -94,14 +92,12 @@ type Arg struct {
 }
 
 type Expr struct {
-	Long         string
-	Short        string
-	Usage        *Usage
-	Names        []string
-	Args         []*Arg
-	RequiredArgs []*Arg
-	OptionalArgs []*Arg
-	Style        Style
+	Long  string
+	Short string
+	Usage *Usage
+	Names []string
+	Args  []*Arg
+	Style Style
 }
 
 type Value struct {
@@ -224,35 +220,10 @@ func NewCommand(name string, flags []*Flag, args []*Arg, rtl bool) *Command {
 	sortedByName(groups[OnlyShortNoValueOptional])
 	sortedByName(groups[OnlyShortNoValue])
 
-	var required []*Arg
-	var optional []*Arg
-
-	if rtl {
-		var start int
-		for i, p := range args {
-			if p.Optional {
-				start = i
-				break
-			}
-		}
-		required = args[0:start]
-		optional = args[start:]
-	} else {
-		for _, p := range args {
-			if p.Optional {
-				optional = append(optional, p)
-			} else {
-				required = append(required, p)
-			}
-		}
-	}
-
 	return &Command{
 		Name:               name,
 		Flags:              groups,
 		Args:               args,
-		RequiredArgs:       required,
-		OptionalArgs:       optional,
 		RTL:                rtl,
 		CondenseCategories: true,
 	}
@@ -300,12 +271,11 @@ func NewExpr(primary string, aliases []string, usage *Usage, args []*Arg) *Expr 
 	}
 
 	return &Expr{
-		Long:         longName(long),
-		Short:        shortName(short),
-		Usage:        usage,
-		Args:         args,
-		RequiredArgs: args,
-		Names:        names(),
+		Long:  longName(long),
+		Short: shortName(short),
+		Usage: usage,
+		Args:  args,
+		Names: names(),
 	}
 }
 
@@ -397,7 +367,7 @@ func (c *Command) writeBody(sb styleWriter) {
 		sb.WriteString("}")
 	}
 
-	writeArgList(sb, c.RTL, c.RequiredArgs, c.OptionalArgs)
+	writeArgList(sb, c.RTL, c.Args)
 
 	if c.Next != nil {
 		sb.WriteString(" ")
@@ -558,7 +528,10 @@ func (f *Flag) withLongAndShort(long []string, short []rune) *Flag {
 
 func (e *Expr) WriteTo(sb styleWriter) {
 	styleFirst(sb, e.Style, e.Names)
-	writeArgList(sb, false, e.RequiredArgs, e.OptionalArgs)
+	for _, arg := range e.Args {
+		sb.WriteString(" ")
+		arg.WriteTo(sb)
+	}
 }
 
 func styleFirst(sb styleWriter, s Style, n []string) {
@@ -571,25 +544,47 @@ func styleFirst(sb styleWriter, s Style, n []string) {
 	}
 }
 
-func writeArgList(sb styleWriter, rtl bool, req, opt []*Arg) {
-	for _, arg := range req {
-		sb.WriteString(" ")
-		arg.WriteTo(sb)
+func writeArgList(sb styleWriter, rtl bool, args []*Arg) {
+	if rtl {
+		writeArgListRTL(sb, args)
+		return
 	}
 
-	if len(opt) > 0 {
-		sb.WriteString(" ")
-		for i, arg := range opt {
-			if rtl {
-				if i == 0 {
-					sb.WriteString(strings.Repeat("[", len(opt)))
-				} else {
-					sb.WriteString(" ")
-				}
-			} else {
-				sb.WriteString("[")
-			}
+	for i, arg := range args {
+		if !arg.Optional {
+			sb.WriteString(" ")
 			arg.WriteTo(sb)
+			continue
+		}
+		if i == 0 || !args[i-1].Optional {
+			sb.WriteString(" ")
+		}
+		sb.WriteString("[")
+		arg.WriteTo(sb)
+		sb.WriteString("]")
+	}
+}
+
+// writeArgListRTL nests the optional args because each one can only be specified when
+// those to the right of it are.  The required args on either side aren't nested.
+func writeArgListRTL(sb styleWriter, args []*Arg) {
+	isOptional := func(a *Arg) bool { return a.Optional }
+	start := slices.IndexFunc(args, isOptional)
+	if start < 0 {
+		start = len(args)
+	}
+	end := len(args)
+	for end > start && !args[end-1].Optional {
+		end--
+	}
+
+	for i, arg := range args {
+		sb.WriteString(" ")
+		if i == start && start < end {
+			sb.WriteString(strings.Repeat("[", end-start))
+		}
+		arg.WriteTo(sb)
+		if start <= i && i < end {
 			sb.WriteString("]")
 		}
 	}

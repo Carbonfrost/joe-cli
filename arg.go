@@ -363,7 +363,11 @@ func (a *Arg) Synopsis() string {
 
 func (a *Arg) newSynopsis() *synopsis.Arg {
 	defaultUsage := fmt.Sprintf("<%s>", a.Name)
-	return synopsis.NewArg(cmp.Or(a.UsageText, defaultUsage), a.NArg)
+	res := synopsis.NewArg(cmp.Or(a.UsageText, defaultUsage), a.NArg)
+	if a.internalFlags().required() {
+		res.Optional = false
+	}
+	return res
 }
 
 func (a *Arg) name() string {

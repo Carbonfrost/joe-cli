@@ -665,6 +665,119 @@ var _ = Describe("Command", func() {
 				"cmd <a> [[<b>] <c>]",
 			),
 			Entry(
+				"Required arg",
+				&cli.Command{
+					Args: []*cli.Arg{
+						{Name: "a", Options: cli.Required},
+					},
+					Name: "cmd",
+				},
+				"cmd <a>",
+			),
+			Entry(
+				"Required arg taking remaining",
+				&cli.Command{
+					Args: []*cli.Arg{
+						{Name: "a", Options: cli.Required, NArg: cli.TakeRemaining},
+					},
+					Name: "cmd",
+				},
+				"cmd <a>...",
+			),
+			Entry(
+				"Required arg using counter",
+				&cli.Command{
+					Args: []*cli.Arg{
+						{Name: "a", Options: cli.Required, NArg: cli.OptionalArg(nil)},
+					},
+					Name: "cmd",
+				},
+				"cmd <a>",
+			),
+			Entry(
+				"Required then optional",
+				&cli.Command{
+					Args: []*cli.Arg{
+						{Name: "a", Options: cli.Required},
+						{Name: "b"},
+					},
+					Name: "cmd",
+				},
+				"cmd <a> [<b>]",
+			),
+			Entry(
+				"optional then Required keeps order",
+				&cli.Command{
+					Args: []*cli.Arg{
+						{Name: "a"},
+						{Name: "b", Options: cli.Required},
+					},
+					Name: "cmd",
+				},
+				"cmd [<a>] <b>",
+			),
+			Entry(
+				"optional then counted keeps order",
+				&cli.Command{
+					Args: []*cli.Arg{
+						{Name: "a"},
+						{Name: "b", NArg: 1},
+					},
+					Name: "cmd",
+				},
+				"cmd [<a>] <b>",
+			),
+			Entry(
+				"right-to-left all Required",
+				&cli.Command{
+					Args: []*cli.Arg{
+						{Name: "a", Options: cli.Required},
+						{Name: "b", Options: cli.Required},
+					},
+					Options: cli.RightToLeft,
+					Name:    "cmd",
+				},
+				"cmd <a> <b>",
+			),
+			Entry(
+				"right-to-left all counted",
+				&cli.Command{
+					Args: []*cli.Arg{
+						{Name: "a", NArg: 1},
+						{Name: "b", NArg: 1},
+					},
+					Options: cli.RightToLeft,
+					Name:    "cmd",
+				},
+				"cmd <a> <b>",
+			),
+			Entry(
+				"right-to-left optional then Required",
+				&cli.Command{
+					Args: []*cli.Arg{
+						{Name: "a"},
+						{Name: "b"},
+						{Name: "c", Options: cli.Required},
+					},
+					Options: cli.RightToLeft,
+					Name:    "cmd",
+				},
+				"cmd [[<a>] <b>] <c>",
+			),
+			Entry(
+				"right-to-left optional between Required",
+				&cli.Command{
+					Args: []*cli.Arg{
+						{Name: "a", Options: cli.Required},
+						{Name: "b"},
+						{Name: "c", Options: cli.Required},
+					},
+					Options: cli.RightToLeft,
+					Name:    "cmd",
+				},
+				"cmd <a> [<b>] <c>",
+			),
+			Entry(
 				"synopsis category condenses flags",
 				&cli.Command{
 					Flags: []*cli.Flag{
