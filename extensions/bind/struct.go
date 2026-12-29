@@ -28,6 +28,7 @@ type structField struct {
 
 	index []int
 	typ   reflect.Type
+	act   cli.Action
 }
 
 // Struct obtains a binder which considers the context to create an instance of the
@@ -44,15 +45,32 @@ type structField struct {
 // When present in the Uses pipeline, this also sets up each of the corresponding
 // flags or args with a reasonable default of the same type as the field it binds.
 // The function panics if T is not a struct type.
-func Struct[T any]() Binder[T] {
+//
+// If fnopt is specified, then custom rules can be applied. The function
+// returns the name to use for how to look up the value, which if empty falls
+// back to the inflected name, the action used to initialize the corresponding
+// flag or arg, which is applied after the reasonable defaults, and
+// a boolean ok indicating whether the field is used. When fnopt is specified,
+// unexported fields are still not considered, and structs are traversed automatically.
+func Struct[T any](fnopt ...func(reflect.StructField) (name string, act cli.Action, ok bool)) Binder[T] {
 	typ := reflect.TypeFor[T]()
 	if typ.Kind() != reflect.Struct {
 		panic(fmt.Sprintf("expected struct type for T, got %v", typ))
 	}
-	return &structBinder[T]{fields: structFields(typ, nil)}
+	var fn filterStructFieldsFunc
+	if len(fnopt) == 0 || fnopt[0] == nil {
+		fn = func(sf reflect.StructField) (name string, act cli.Action, ok bool) {
+			return "", nil, true
+		}
+	} else {
+		fn = fnopt[0]
+	}
+	return &structBinder[T]{fields: structFields(typ, fn, nil)}
 }
 
-func structFields(typ reflect.Type, index []int) []structField {
+type filterStructFieldsFunc = func(reflect.StructField) (name string, act cli.Action, ok bool)
+
+func structFields(typ reflect.Type, fn filterStructFieldsFunc, index []int) []structField {
 	res := make([]structField, 0, typ.NumField())
 	for i := range typ.NumField() {
 		f := typ.Field(i)
@@ -62,15 +80,24 @@ func structFields(typ reflect.Type, index []int) []structField {
 
 		nested := append(slices.Clone(index), i)
 		if f.Anonymous && f.Type.Kind() == reflect.Struct {
-			res = append(res, structFields(f.Type, nested)...)
+			res = append(res, structFields(f.Type, fn, nested)...)
 			continue
 		}
 
+		name, action, ok := fn(f)
+		if !ok {
+			continue
+		}
+		if name == "" {
+			name = inflectName(f.Name)
+		}
+
 		res = append(res, structField{
-			flagName: inflectName(f.Name),
+			flagName: name,
 			declared: f.Name,
 			index:    nested,
 			typ:      f.Type,
+			act:      action,
 		})
 	}
 	return res
@@ -105,6 +132,7 @@ func (b *structBinder[_]) Initializer() cli.Action {
 	for _, f := range b.fields {
 		uses = append(uses, cli.WithContextOf(f.flagName, &cli.Prototype{
 			Value: support.BindSupportedValue(reflect.New(f.typ).Interface()),
+			Uses:  f.act,
 		}))
 	}
 	return cli.Pipeline(uses...)

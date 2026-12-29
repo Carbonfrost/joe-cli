@@ -6,10 +6,11 @@ package bind_test
 
 import (
 	"context"
+	"reflect"
 
 	"github.com/Carbonfrost/joe-cli"
 	"github.com/Carbonfrost/joe-cli/extensions/bind"
-
+	joeclifakes "github.com/Carbonfrost/joe-cli/internal/joe-clifakes"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 )
@@ -71,6 +72,64 @@ var _ = Describe("Struct", func() {
 		Expect(err).NotTo(HaveOccurred())
 		Expect(actual.ConfigFile).To(Equal("f.toml"))
 		Expect(actual.HTTPPort).To(Equal(8080))
+	})
+
+	It("binds the exported fields using custom selector func", func() {
+		var actual structOptions
+
+		custom := new(joeclifakes.FakeAction)
+		verbose := new(bool)
+		app := &cli.App{
+			Flags: []*cli.Flag{
+				{Name: "C", Value: new(string)},
+				{Name: "H", Value: new(int)},
+				{Name: "V", Value: verbose},
+			},
+			Uses: bind.Call(callFactory(&actual), bind.Struct[structOptions](
+				func(sf reflect.StructField) (name string, a cli.Action, ok bool) {
+					if sf.Name == "Verbose" {
+						return "", nil, false
+					}
+					return string(sf.Name[0]), custom, true
+				},
+			)),
+		}
+
+		args, _ := cli.Split("app -C f.toml -H 8080 -V")
+		err := app.RunContext(context.Background(), args...)
+
+		Expect(err).NotTo(HaveOccurred())
+		Expect(custom.ExecuteCallCount()).To(Equal(2))
+		Expect(actual.ConfigFile).To(Equal("f.toml"))
+		Expect(actual.HTTPPort).To(Equal(8080))
+		Expect(actual.Verbose).To(BeFalse())    // Not bound here because it was skipped
+		Expect(verbose).To(HaveValue(BeTrue())) // Though it is bound here
+		Expect(actual.notAFlag).To(BeEmpty())
+	})
+
+	It("falls back from empty string to default inflected name using custom selector func", func() {
+		var actual structOptions
+
+		app := &cli.App{
+			Flags: []*cli.Flag{
+				{Name: "config-file", Value: new(string)},
+				{Name: "http-port", Value: new(int)},
+				{Name: "verbose", Value: new(bool)},
+			},
+			Uses: bind.Call(callFactory(&actual), bind.Struct[structOptions](
+				func(sf reflect.StructField) (name string, a cli.Action, ok bool) {
+					return "", nil, true
+				},
+			)),
+		}
+
+		args, _ := cli.Split("app --config-file f.toml --http-port 8080 --verbose")
+		err := app.RunContext(context.Background(), args...)
+
+		Expect(err).NotTo(HaveOccurred())
+		Expect(actual.ConfigFile).To(Equal("f.toml"))
+		Expect(actual.HTTPPort).To(Equal(8080))
+		Expect(actual.Verbose).To(BeTrue())
 	})
 
 	It("implicitly sets the type of the flags", func() {
