@@ -846,6 +846,24 @@ var _ = Describe("FileInput", func() {
 				Expect(lines).To(Equal([]string{"b", "one", "two", "three"}))
 			})
 
+			It("skips the rest of the current file after NextFile", func() {
+				set := &cli.FileSet{
+					FS:    testFileSystem,
+					Files: []string{"lines.txt", "src/c.txt"},
+				}
+
+				var lines []string
+				for line, input := range createInput(set).Lines() {
+					Expect(input.Err()).NotTo(HaveOccurred())
+					lines = append(lines, line)
+					if line == "one" {
+						Expect(input.NextFile()).To(BeTrue())
+					}
+				}
+
+				Expect(lines).To(Equal([]string{"one", "c"}))
+			})
+
 			It("tracks the aggregate and per-file line numbers", func() {
 				set := &cli.FileSet{
 					FS:    testFileSystem,
