@@ -1010,6 +1010,41 @@ var _ = Describe("Command", func() {
 		)
 	})
 
+	Describe("parsing", func() {
+
+		Describe("mistyped long flag name", func() {
+
+			var run = func(options cli.Option) error {
+				app := &cli.App{
+					Name: "app",
+					Flags: []*cli.Flag{
+						{Name: "f", Value: new(bool)},
+						{Name: "bar", Value: new(bool)},
+					},
+					Options: options,
+				}
+
+				arguments, _ := cli.Split("app -bar")
+				return app.RunContext(context.Background(), arguments...)
+			}
+			It("suggests mistyped long flag name", func() {
+				err := run(cli.None)
+				Expect(err).To(MatchError(ContainSubstring("`--bar' (with two dashes)")))
+			})
+
+			It("can be disabled with DisableSuggestions", func() {
+				err := run(cli.DisableSuggestions)
+
+				// It's inconsistent with the command handler, but Suggestions are always
+				// populated in the ParseError but they aren't rendered into the error when DisableSuggestions
+				// is set
+				Expect(err).To(HaveOccurred())
+				Expect(err.Error()).To(Equal("unknown option: -b"))
+			})
+
+		})
+	})
+
 })
 
 var _ = Describe("HandleCommandNotFound", func() {

@@ -253,6 +253,14 @@ func newBindingLookup(ic internalContext) BindingLookup {
 
 // Execute executes the context with the given arguments.
 func (c *Context) Execute(args []string) error {
+	err := c.execute(args)
+	if pe, ok := err.(interface{ renderDetail(*Context) }); ok {
+		pe.renderDetail(c)
+	}
+	return err
+}
+
+func (c *Context) execute(args []string) error {
 	if cmd, ok := c.target().(*Command); ok {
 		if cmd.fromApp != nil {
 			defer provideCurrentApp(cmd.fromApp)()

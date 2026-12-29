@@ -320,12 +320,6 @@ func SuggestCommand() CommandNotFoundHandler {
 		}
 
 		pe.Suggestions = suggestions
-		if tpl := c.Template("Suggestions"); tpl != nil {
-			var buf strings.Builder
-			if tpl.Execute(&buf, struct{ Suggestions []string }{suggestions}) == nil {
-				pe.detail = strings.TrimRight(buf.String(), "\n")
-			}
-		}
 		return nil, pe
 	})
 }

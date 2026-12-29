@@ -5,6 +5,7 @@
 package cli
 
 import (
+	"fmt"
 	"strconv"
 	"strings"
 )
@@ -475,6 +476,23 @@ Parsing:
 
 		// Short option processing
 		arg = arg[1:] // strip -
+
+		// applyLongSuggestion will suggest the name of a long flag if no single character is an
+		// alias to or name of a flag but the whole name matches the long name of a flag
+		applyLongSuggestion := func(err error) error {
+			if _, hasLong := b.ResolveAlias(arg); hasLong {
+				for _, c := range arg {
+					if _, ok := b.ResolveAlias(string(c)); ok {
+						return err
+					}
+				}
+				pe := err.(*ParseError)
+				pe.Suggestions = []string{fmt.Sprintf("`--%s' (with two dashes)", arg)}
+				return pe
+			}
+			return err
+		}
+
 		if disallowFlagsAfterArgs && anyArgs {
 			err = flagAfterArgError(arg)
 			return
@@ -499,7 +517,7 @@ Parsing:
 					args.pushBack("-" + arg)
 					continue Parsing
 				}
-				err = unknownOption(c, prepend("-"+arg[i:], args...))
+				err = applyLongSuggestion(unknownOption(c, prepend("-"+arg[i:], args...)))
 				return
 			}
 

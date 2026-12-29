@@ -9,6 +9,7 @@ import (
 	"cmp"
 	"fmt"
 	"strconv"
+	"strings"
 )
 
 // ErrorCode provides common error codes in the CLI framework.
@@ -166,6 +167,18 @@ func (e *ParseError) Error() string {
 		return msg + "\n" + e.detail
 	}
 	return msg
+}
+
+func (e *ParseError) renderDetail(c *Context) {
+	if c.flagSetOrAncestor((internalFlags).disableSuggestions) {
+		return
+	}
+	if tpl := c.Template("Suggestions"); tpl != nil && len(e.Suggestions) > 0 {
+		var buf strings.Builder
+		if tpl.Execute(&buf, struct{ Suggestions []string }{e.Suggestions}) == nil {
+			e.detail = strings.TrimRight(buf.String(), "\n")
+		}
+	}
 }
 
 // Unwrap returns the internal error

@@ -215,6 +215,26 @@ var _ = Describe("RawParse", func() {
 				Remaining: []string{"other", "args"},
 			}),
 		),
+		Entry("suggest long mistyped with single dash", "app -long", cli.TakeUntilNextFlag,
+			BeEmpty(),
+			Equal(&cli.ParseError{
+				Code:        cli.UnknownOption,
+				Name:        "-l",
+				Value:       "",
+				Remaining:   []string{"-long"},
+				Suggestions: []string{"`--long' (with two dashes)"},
+			}),
+		),
+		Entry("don't suggest long name when short is available", "app -boolt", cli.TakeUntilNextFlag,
+			BeEmpty(),
+			Equal(&cli.ParseError{
+				Code:        cli.UnknownOption,
+				Name:        "-b",
+				Value:       "",
+				Remaining:   []string{"-boolt"},
+				Suggestions: nil, // No suggestions because -t is also a flag
+			}),
+		),
 	)
 
 	It("contains the input args", func() {
