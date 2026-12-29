@@ -124,6 +124,14 @@ type ExpanderFactory func(context.Context, any) expander.Interface
 // text which is printed for it by the operators which don't take a pattern.
 type Formatter func(context.Context, any) string
 
+// Action represents the building block of the various actions that
+// the printer package supports
+type Action = cli.Action
+
+// Evaluator represents the building block of the various evaluators that
+// the printer package supports
+type Evaluator = expr.Evaluator
+
 // SourceAnnotation gets the name and value of the annotation added to the Data
 // of all expression operators that are initialized from this package
 func SourceAnnotation() (string, string) {
@@ -208,7 +216,7 @@ func (f optionFunc) Execute(c context.Context) error {
 }
 
 // Pipeline obtains the pipeline which sets up the printer.
-func (p *Printer) Pipeline() cli.Action {
+func (p *Printer) Pipeline() Action {
 	return p.Action
 }
 
@@ -302,7 +310,7 @@ func WithFS(f cli.FS) Option {
 // is in the context, which stops -print and -fprint from implying a newline:
 //
 //	&cli.Flag{Uses: printer.SetNoNewline()}
-func SetNoNewline(v ...bool) cli.Action {
+func SetNoNewline(v ...bool) Action {
 	return cli.Pipeline(
 		&cli.Prototype{
 			Name:     "no-newline",
@@ -315,7 +323,7 @@ func SetNoNewline(v ...bool) cli.Action {
 
 // ContextValue provides an action that sets the given value into the context.
 // The only supported type is *Printer.
-func ContextValue(v *Printer) cli.Action {
+func ContextValue(v *Printer) Action {
 	return cli.WithContextValue(contextPrinterKey, v)
 }
 
@@ -328,7 +336,7 @@ func ContextValue(v *Printer) cli.Action {
 // which is done by adding it to a pipeline (see [New]).
 //
 //	&cli.Flag{Name: "delimiter", Uses: printer.SetDelimiter()}
-func SetDelimiter(delimiteropt ...string) cli.Action {
+func SetDelimiter(delimiteropt ...string) Action {
 	return cli.Pipeline(
 		cli.Prototype{
 			Name:     "delimiter",
@@ -366,7 +374,7 @@ func tryFromContext(ctx context.Context) (*Printer, error) {
 // the expression, the operators are added to it directly.  Otherwise it adds
 // a hook which will add it to any arg that has an Expression, which is what
 // enables [New] to be useable at the level of the command or app.
-func AddExprs() cli.Action {
+func AddExprs() Action {
 	return cli.ActionOf(func(c *cli.Context) error {
 		if definesExpression(c) {
 			return cli.Do(c, addExprs())
@@ -381,7 +389,7 @@ func AddExprs() cli.Action {
 // Field provides an evaluator which prints the named fields of the value from
 // the expression evaluation pipeline to standard output, separated by the
 // delimiter.
-func Field(names []string) expr.Evaluator {
+func Field(names []string) Evaluator {
 	return evaluator(func(ctx context.Context, p *Printer, v any) error {
 		return p.Field(ctx, names, v)
 	})
@@ -389,7 +397,7 @@ func Field(names []string) expr.Evaluator {
 
 // Print provides an evaluator which prints the value from the expression
 // evaluation pipeline to standard output followed by a newline.
-func Print() expr.Evaluator {
+func Print() Evaluator {
 	return evaluator(func(ctx context.Context, p *Printer, v any) error {
 		return p.Print(ctx, v)
 	})
@@ -397,7 +405,7 @@ func Print() expr.Evaluator {
 
 // Print0 provides an evaluator which prints the value from the expression
 // evaluation pipeline to standard output followed by a null character.
-func Print0() expr.Evaluator {
+func Print0() Evaluator {
 	return evaluator(func(ctx context.Context, p *Printer, v any) error {
 		return p.Print0(ctx, v)
 	})
@@ -405,7 +413,7 @@ func Print0() expr.Evaluator {
 
 // Printf provides an evaluator which prints the value from the expression
 // evaluation pipeline to standard output using the given pattern.
-func Printf(pattern *expander.Pattern) expr.Evaluator {
+func Printf(pattern *expander.Pattern) Evaluator {
 	return evaluator(func(ctx context.Context, p *Printer, v any) error {
 		return p.Printf(ctx, pattern, v)
 	})
@@ -413,7 +421,7 @@ func Printf(pattern *expander.Pattern) expr.Evaluator {
 
 // Fprint provides an evaluator which prints the value from the expression
 // evaluation pipeline to the named file followed by a newline.
-func Fprint(file string) expr.Evaluator {
+func Fprint(file string) Evaluator {
 	return evaluator(func(ctx context.Context, p *Printer, v any) error {
 		return p.Fprint(ctx, file, v)
 	})
@@ -421,7 +429,7 @@ func Fprint(file string) expr.Evaluator {
 
 // Fprint0 provides an evaluator which prints the value from the expression
 // evaluation pipeline to the named file followed by a null character.
-func Fprint0(file string) expr.Evaluator {
+func Fprint0(file string) Evaluator {
 	return evaluator(func(ctx context.Context, p *Printer, v any) error {
 		return p.Fprint0(ctx, file, v)
 	})
@@ -429,7 +437,7 @@ func Fprint0(file string) expr.Evaluator {
 
 // Fprintf provides an evaluator which prints the value from the expression
 // evaluation pipeline to the named file using the given pattern.
-func Fprintf(file string, pattern *expander.Pattern) expr.Evaluator {
+func Fprintf(file string, pattern *expander.Pattern) Evaluator {
 	return evaluator(func(ctx context.Context, p *Printer, v any) error {
 		return p.Fprintf(ctx, file, pattern, v)
 	})
@@ -677,7 +685,7 @@ func (p *Printer) stdio(ctx context.Context) (stdout io.Writer, stderr io.Writer
 	return os.Stdout, os.Stderr
 }
 
-func addExprs() cli.Action {
+func addExprs() Action {
 	// A thunk is used so that each expression which is added is a distinct
 	// instance, which matters because expression operators hold on to the
 	// state of their bindings
@@ -758,7 +766,7 @@ func setDelimiter(c *cli.Context, delimiter string) error {
 	return nil
 }
 
-func evaluator(fn func(context.Context, *Printer, any) error) expr.Evaluator {
+func evaluator(fn func(context.Context, *Printer, any) error) Evaluator {
 	return expr.EvaluatorOf(func(ctx context.Context, v any) error {
 		p, err := tryFromContext(ctx)
 		if err != nil {
