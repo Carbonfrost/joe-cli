@@ -57,6 +57,10 @@ const (
 	// AnyCommand filters the context for any command
 	AnyCommand
 
+	// AnyValueTarget filters the context for any value initializer provided
+	// via ProvideValueInitializer
+	AnyValueTarget
+
 	// Seen filters the context to detect if the current flag or arg has been seen
 	Seen
 
@@ -77,8 +81,10 @@ const (
 
 	subcommandDidNotExecute
 
+	maxExportedFilterMode = subcommandDidNotExecute
+
 	// Anything matches any kind of target
-	Anything = AnyFlag | AnyArg | AnyCommand
+	Anything = AnyFlag | AnyArg | AnyCommand | AnyValueTarget
 )
 
 var (
@@ -87,6 +93,7 @@ var (
 		AnyFlag:                 ContextFilterFunc((*Context).IsFlag),
 		AnyArg:                  ContextFilterFunc((*Context).IsArg),
 		AnyCommand:              ContextFilterFunc((*Context).IsCommand),
+		AnyValueTarget:          ContextFilterFunc((*Context).IsValueTarget),
 		HasValue:                ContextFilterFunc((*Context).HasValue),
 		Seen:                    ContextFilterFunc(seenThis),
 		RootCommand:             ContextFilterFunc(isRoot),
@@ -97,16 +104,17 @@ var (
 	}
 
 	filterModeLabels = map[FilterModes][2]string{
-		AnyFlag:     {"any flag", "ANY_FLAG"},
-		AnyArg:      {"any arg", "ANY_ARG"},
-		AnyCommand:  {"any command", "ANY_COMMAND"},
-		Anything:    {"anything", "ANYTHING"},
-		Seen:        {"option that has been seen", "SEEN"},
-		RootCommand: {"root command", "ROOT_COMMAND"},
-		HasValue:    {"target with value", "HAS_VALUE"},
-		Completing:  {"in shell completion", "COMPLETING"},
-		Defines:     {"defined in joe-cli pkg", "DEFINES"},
-		Interactive: {"interactive", "INTERACTIVE"},
+		AnyFlag:        {"any flag", "ANY_FLAG"},
+		AnyArg:         {"any arg", "ANY_ARG"},
+		AnyCommand:     {"any command", "ANY_COMMAND"},
+		AnyValueTarget: {"any value target", "ANY_VALUE_TARGET"},
+		Anything:       {"anything", "ANYTHING"},
+		Seen:           {"option that has been seen", "SEEN"},
+		RootCommand:    {"root command", "ROOT_COMMAND"},
+		HasValue:       {"target with value", "HAS_VALUE"},
+		Completing:     {"in shell completion", "COMPLETING"},
+		Defines:        {"defined in joe-cli pkg", "DEFINES"},
+		Interactive:    {"interactive", "INTERACTIVE"},
 	}
 )
 
@@ -185,7 +193,8 @@ func HasSeen(name any) ContextFilter {
 }
 
 // HasData provides a context filter that detects whether certain
-// data is in the context.  Optionally, the value can be checked.
+// data is present on the target or the targets that contain it.
+// Optionally, the value can be checked.
 func HasData(name string, valueopt ...any) ContextFilter {
 	switch len(valueopt) {
 	case 1:

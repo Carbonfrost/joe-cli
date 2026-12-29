@@ -462,7 +462,7 @@ func (c *Context) isOption() bool {
 }
 
 // IsValueTarget gets whether the target represents a value setup via
-// ProvidesValueInitializer
+// ProvideValueInitializer
 func (c *Context) IsValueTarget() bool {
 	_, ok := c.target().(*valueTarget)
 	return ok

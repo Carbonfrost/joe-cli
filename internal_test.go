@@ -13,6 +13,7 @@ import (
 // Expose some members for testing
 
 const MaxOption = maxOption
+const MaxExportedFilterMode = maxExportedFilterMode
 
 // Provides the logic of os.Exit for tests
 func SetOSExit(fn func(int)) {

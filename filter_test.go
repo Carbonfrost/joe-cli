@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strconv"
 
 	"github.com/Carbonfrost/joe-cli"
 	joeclifakes "github.com/Carbonfrost/joe-cli/internal/joe-clifakes"
@@ -157,6 +158,7 @@ var _ = Describe("IfMatch", func() {
 							{
 								Name:   "a",
 								Before: cli.IfMatch(mode, appendName),
+								Uses:   cli.ProvideValueInitializer(nil, "v", cli.IfMatch(mode, appendName)),
 								Data: map[string]any{
 									"tag": "x",
 								},
@@ -213,8 +215,9 @@ var _ = Describe("IfMatch", func() {
 	},
 		Entry("AnyFlag", targetApp, cli.AnyFlag, Equal([]string{"-f"})),
 		Entry("AnyArg", targetApp, cli.AnyArg, Equal([]string{"<a>"})),
-		Entry("Anything", targetApp, cli.Anything, ConsistOf([]string{"-f", "<a>", "c", "p"})),
-		Entry("HasValue", targetApp, cli.HasValue, Equal([]string{"-f", "<a>"})),
+		Entry("Anything", targetApp, cli.Anything, ConsistOf([]string{"-f", "<a>", "c", "p", "<-v>"})),
+		Entry("AnyValueTarget", targetApp, cli.AnyValueTarget, ConsistOf([]string{"<-v>"})),
+		Entry("HasValue", targetApp, cli.HasValue, ConsistOf([]string{"-f", "<a>", "<-v>"})),
 		Entry("RootCommand", targetApp, cli.RootCommand, Equal([]string{"p"})),
 		Entry("Seen", targetApp, cli.Seen, ConsistOf([]string{"-f", "<a>"})),
 		Entry("HasSeen", targetApp, cli.HasSeen("f"), ConsistOf([]string{"c", "-f", "<a>"})),
@@ -227,14 +230,14 @@ var _ = Describe("IfMatch", func() {
 		Entry("Action", timingApp, cli.ActionTiming, Equal([]string{"c"})),
 		// Note that Defines it covered below
 		Entry("combination", targetApp, cli.AnyFlag|cli.Seen, Equal([]string{"-f"})),
-		Entry("nil matches everything", targetApp, nil, ConsistOf([]string{"-f", "<a>", "c", "p"})),
+		Entry("nil matches everything", targetApp, nil, ConsistOf([]string{"-f", "<a>", "c", "p", "<-v>"})),
 		Entry("thunk", targetApp, cli.ContextFilterFunc(func(_ *cli.Context) bool { return false }), BeEmpty()),
-		Entry("nil thunk matches everything", targetApp, cli.ContextFilterFunc(nil), ConsistOf([]string{"-f", "<a>", "c", "p"})),
+		Entry("nil thunk matches everything", targetApp, cli.ContextFilterFunc(nil), ConsistOf([]string{"-f", "<a>", "c", "p", "<-v>"})),
 		Entry("pattern", targetApp, cli.PatternFilter("c -f"), Equal([]string{"-f"})),
-		Entry("empty matches everything", targetApp, cli.PatternFilter(""), Equal([]string{"p", "c", "-f", "<a>"})),
+		Entry("empty matches everything", targetApp, cli.PatternFilter(""), ConsistOf([]string{"p", "c", "-f", "<a>", "<-v>"})),
 		Entry("pattern multi", targetApp, cli.PatternFilter("c -f, c, <a>"), ConsistOf([]string{"-f", "c", "<a>"})),
 		Entry("pattern tag", targetApp, cli.PatternFilter("{tag:t}"), ConsistOf([]string{"-f"})),
-		Entry("pattern tag bool", targetApp, cli.PatternFilter("{tag}"), ConsistOf([]string{"-f", "<a>"})),
+		Entry("pattern tag bool", targetApp, cli.PatternFilter("{tag}"), ConsistOf([]string{"-f", "<a>", "<-v>"})),
 		Entry("interactive", interactiveApp, cli.Interactive, ConsistOf([]string{"q"})),
 	)
 })
@@ -255,6 +258,7 @@ var _ = Describe("FilterModes", func() {
 			Entry("AnyFlag", cli.AnyFlag, "ANY_FLAG"),
 			Entry("AnyArg", cli.AnyArg, "ANY_ARG"),
 			Entry("Anything", cli.Anything, "ANYTHING"),
+			Entry("AnyValueTarget", cli.AnyValueTarget, "ANY_VALUE_TARGET"),
 			Entry("HasValue", cli.HasValue, "HAS_VALUE"),
 			Entry("RootCommand", cli.RootCommand, "ROOT_COMMAND"),
 			Entry("Seen", cli.Seen, "SEEN"),
@@ -262,6 +266,17 @@ var _ = Describe("FilterModes", func() {
 			Entry("Defines", cli.Defines, "DEFINES"),
 			Entry("Interactive", cli.Interactive, "INTERACTIVE"),
 		)
+	})
+
+	Describe("supports all values for FilterModes", func() {
+		for o := 1; o < int(cli.MaxExportedFilterMode); o <<= 1 {
+			opt := cli.FilterModes(o)
+			It("value "+strconv.Itoa(o), func() {
+				actual, err := json.Marshal(opt)
+				Expect(err).NotTo(HaveOccurred())
+				Expect(string(actual)).To(MatchRegexp(`"[A-Z_1-9]+"`))
+			})
+		}
 	})
 
 	Describe("Describe", func() {
@@ -273,6 +288,7 @@ var _ = Describe("FilterModes", func() {
 			Entry("AnyFlag", cli.AnyFlag, "any flag"),
 			Entry("AnyArg", cli.AnyArg, "any arg"),
 			Entry("Anything", cli.Anything, "anything"),
+			Entry("AnyValueTarget", cli.AnyValueTarget, "any value target"),
 			Entry("HasValue", cli.HasValue, "target with value"),
 			Entry("RootCommand", cli.RootCommand, "root command"),
 			Entry("Seen", cli.Seen, "option that has been seen"),
