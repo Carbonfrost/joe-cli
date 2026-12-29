@@ -471,6 +471,9 @@ func scanTokens[T any](fi *FileInput, split bufio.SplitFunc, count bool, convert
 				if !yield(convert(scanner), fi) {
 					return false
 				}
+				if fi.advanced {
+					return true
+				}
 			}
 			if err := scanner.Err(); err != nil {
 				fi.err = err

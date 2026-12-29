@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"iter"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -1035,6 +1036,42 @@ var _ = Describe("FileInput", func() {
 			})
 		})
 
+		Describe("NextFile", func() {
+
+			It("skips the remaining lines in a file", func() {
+				set := &cli.FileSet{
+					FS:    testFileSystem,
+					Files: []string{"lines.txt", "src/c.txt"},
+				}
+
+				lines := collectTokensNextFileOn(createInput(set), "one", (*cli.FileInput).Lines)
+				Expect(lines).To(Equal([]string{"one", "c"}))
+			})
+
+			It("skips the remaining fields in a file", func() {
+				set := &cli.FileSet{
+					FS:    testFileSystem,
+					Files: []string{"fields.txt", "src/c.txt"},
+				}
+
+				fields := collectTokensNextFileOn(createInput(set), "gamma", (*cli.FileInput).Fields)
+				Expect(fields).To(Equal([]string{"alpha", "beta", "gamma", "c"}))
+			})
+
+			It("skips the remaining tokens in a file", func() {
+				set := &cli.FileSet{
+					FS:    testFileSystem,
+					Files: []string{"fields.txt", "src/c.txt"},
+				}
+
+				tokenizer := func(fi *cli.FileInput) iter.Seq2[[]byte, *cli.FileInput] {
+					return fi.Tokens(bufio.ScanWords)
+				}
+				tokens := collectTokensNextFileOn(createInput(set), []byte("alpha"), tokenizer)
+				Expect(tokens).To(Equal([][]byte{[]byte("alpha"), []byte("c")}))
+			})
+		})
+
 		It("panics when more than one scanning method is used", func() {
 			set := &cli.FileSet{FS: testFileSystem, Files: []string{"src/c.txt"}}
 			input := createInput(set)
@@ -1269,3 +1306,15 @@ var _ = Describe("FileInput", func() {
 	})
 
 })
+
+func collectTokensNextFileOn[T string | []byte](in *cli.FileInput, nextFileOnToken T, which func(*cli.FileInput) iter.Seq2[T, *cli.FileInput]) []T {
+	var tokens []T
+	for token, input := range which(in) {
+		Expect(input.Err()).NotTo(HaveOccurred())
+		tokens = append(tokens, token)
+		if bytes.Equal([]byte(token), []byte(nextFileOnToken)) {
+			Expect(input.NextFile()).To(BeTrue())
+		}
+	}
+	return tokens
+}
