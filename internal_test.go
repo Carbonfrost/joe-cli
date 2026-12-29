@@ -40,6 +40,10 @@ func ValueTarget(c *Context) *valueTarget {
 	return c.target().(*valueTarget)
 }
 
+func ValueTargets(t any) []*valueTarget {
+	return t.(hookable).valueTargets()
+}
+
 func SetInitialTiming(c *Context) {
 	c.state = &fakeContextState{
 		tim: InitialTiming,

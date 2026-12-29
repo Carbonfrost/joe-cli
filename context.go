@@ -600,7 +600,7 @@ func (c *Context) ValueContextOf(name string, v any) *Context {
 	return c.newChild(newValueTarget(v, name, nil), c.Timing())
 }
 
-type targetType = target
+type target_ = target
 
 // ContextOf creates a context for use with the given target, which must
 // be a flag, arg, or sub-command, or it must be the name of a flag or arg
@@ -621,7 +621,7 @@ func (c *Context) ContextOf(target any) *Context {
 	switch name := target.(type) {
 	case *Command:
 
-		return c.newChild(target.(targetType), c.Timing())
+		return c.newChild(target.(target_), c.Timing())
 	case *Arg, *Flag, int, rune, string:
 		o, ok := c.lookupOption(name)
 		if !ok {
@@ -763,22 +763,23 @@ func (c *Context) FindTarget(path ContextPath) (res *Context, ok bool) {
 }
 
 func (c *Context) findTarget(name string) (*Context, bool) {
-	switch {
-	case name == "":
+	if name == "" {
 		return c, false
-	case matchFlag(name):
+	}
+	switch matchTargetType(name) {
+	case targetTypeFlag:
 		if f, ok := c.LookupFlag(name); ok {
 			return c.newChild(f, c.Timing()), true
 		}
-	case matchArg(name):
+	case targetTypeArg:
 		if a, ok := c.LookupArg(name); ok {
 			return c.newChild(a, c.Timing()), true
 		}
-	case matchExpr(name):
+	case targetTypeValue:
 		if a, ok := c.lookupValueTarget(name); ok {
 			return c.newChild(a, c.Timing()), true
 		}
-	default:
+	case targetTypeCommand:
 		if m, ok := c.LookupCommand(name); ok {
 			return c.newChild(m, c.Timing()), true
 		}
@@ -1428,6 +1429,12 @@ func (c *Context) logicalArg(index int) *Arg {
 
 // Add adds a flag, arg, sub-command, or value target. If the argument
 // is nil, it is ignored. If the argument is App, this method panics.
+// If target is a string, then it is interpreted
+// as the name of the item being added. The syntax determines what
+// type of item, the same as in [ContextPath], which is -flag, <arg>,
+// command (with no decorations), or <-expr> for value initializers.
+// For value initializers, an anonymous value is set.
+//
 // For other types, an unnamed value target is added. See
 // [ProvideValueInitializer].
 func (c *Context) Add(target any, actionopt ...Action) error {
@@ -1441,6 +1448,20 @@ func (c *Context) Add(target any, actionopt ...Action) error {
 		return c.AddArg(t, actionopt...)
 	case *Command:
 		return c.AddCommand(t, actionopt...)
+	case string:
+		switch matchTargetType(t) {
+		case targetTypeFlag:
+			return c.Add(&Flag{Name: withoutDecorators(t)}, actionopt...)
+		case targetTypeArg:
+			return c.Add(&Arg{Name: withoutDecorators(t)}, actionopt...)
+		case targetTypeCommand:
+			return c.Add(&Command{Name: withoutDecorators(t)}, actionopt...)
+		case targetTypeValue:
+			return c.Add(new(struct{ Name string }{Name: withoutDecorators(t)}), actionopt...)
+		default:
+			panic("unreachable!")
+		}
+
 	case *App:
 		panic(fmt.Sprintf("unexpected type: %T", target))
 	default:
@@ -1886,22 +1907,22 @@ func (c ContextPath) Last() string {
 
 // IsCommand tests whether the last segment of the path represents a command
 func (c ContextPath) IsCommand() bool {
-	return matchCommand(c.Last())
+	return matchTargetType(c.Last()) == targetTypeCommand
 }
 
 // IsFlag tests whether the last segment of the path represents a flag
 func (c ContextPath) IsFlag() bool {
-	return matchFlag(c.Last())
+	return matchTargetType(c.Last()) == targetTypeFlag
 }
 
 // IsArg tests whether the last segment of the path represents an argument
 func (c ContextPath) IsArg() bool {
-	return matchArg(c.Last())
+	return matchTargetType(c.Last()) == targetTypeArg
 }
 
 // IsExpr tests whether the last segment of the path represents an expression
 func (c ContextPath) IsExpr() bool {
-	return matchExpr(c.Last())
+	return matchTargetType(c.Last()) == targetTypeValue
 }
 
 // String converts the context path to a string
@@ -1943,17 +1964,18 @@ func matchField(pattern, field string) bool {
 	if pattern == "" {
 		return true
 	}
+	tt := matchTargetType(field)
 	if pattern == "*" {
-		return matchCommand(field)
+		return tt == targetTypeCommand
 	}
 	if pattern == "-" || pattern == "--" {
-		return matchFlag(field)
+		return tt == targetTypeFlag
 	}
 	if pattern == "<>" {
-		return matchArg(field)
+		return tt == targetTypeArg
 	}
 	if pattern == "<->" {
-		return matchExpr(field)
+		return tt == targetTypeValue
 	}
 	if pattern == field {
 		return true
@@ -1966,20 +1988,16 @@ func matchField(pattern, field string) bool {
 	return false
 }
 
-func matchCommand(field string) bool {
-	return !matchFlag(field) && !matchArg(field) && !matchExpr(field)
-}
-
-func matchExpr(field string) bool {
-	return strings.HasPrefix(field, "<-")
-}
-
-func matchArg(field string) bool {
-	return strings.HasPrefix(field, "<") && !strings.HasPrefix(field, "<-")
-}
-
-func matchFlag(field string) bool {
-	return strings.HasPrefix(field, "-")
+func matchTargetType(field string) targetType {
+	switch {
+	case strings.HasPrefix(field, "<-"):
+		return targetTypeValue
+	case strings.HasPrefix(field, "<"):
+		return targetTypeArg
+	case strings.HasPrefix(field, "-"):
+		return targetTypeFlag
+	}
+	return targetTypeCommand
 }
 
 func rootContext(cctx context.Context, app *App) *Context {
@@ -2229,8 +2247,10 @@ func (c *Context) executeSelf() error {
 
 func (c *Context) flow() *actionPipelines {
 	switch c.target().(type) {
-	case *Flag, *Arg:
-		return flow[targetTypeOption]
+	case *Flag:
+		return flow[targetTypeFlag]
+	case *Arg:
+		return flow[targetTypeArg]
 	case *Command:
 		return flow[targetTypeCommand]
 	default:

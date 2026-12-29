@@ -1002,10 +1002,14 @@ var _ = Describe("PseudoCommand with added commands", func() {
 		run func(flagUses cli.Action, args string) error
 	)
 
+	recordAction := func(name string) cli.Action {
+		return cli.ActionOf(func() { ran = append(ran, name) })
+	}
+
 	record := func(name string) *cli.Command {
 		return &cli.Command{
 			Name:   name,
-			Action: func() { ran = append(ran, name) },
+			Action: recordAction(name),
 		}
 	}
 
@@ -1030,6 +1034,16 @@ var _ = Describe("PseudoCommand with added commands", func() {
 		)
 		Expect(run(uses, "app -g two")).To(Succeed())
 		Expect(ran).To(Equal([]string{"two"}))
+	})
+
+	It("adds commands with Add and name", func() {
+		uses := cli.Pipeline(
+			cli.PseudoCommand(),
+			cli.Add("one", recordAction("init one")),
+			cli.Add("two", recordAction("init two")),
+		)
+		Expect(run(uses, "app -g two")).To(Succeed())
+		Expect(ran).To(Equal([]string{"init one", "init two"}))
 	})
 
 	It("adds commands with AddCommands", func() {

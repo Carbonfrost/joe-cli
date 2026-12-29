@@ -140,6 +140,12 @@ type Prototype struct {
 	Completion  Completion
 	NArg        any
 
+	// Add introduces flags, args, sub-commands, or value initializers by name
+	// using their decorated syntax (see [ContextPath]). This is equivalent to
+	// invoking [Add] for each one using the key for the name and the value for
+	// its initializer.
+	Add map[string]Action
+
 	Uses   any
 	Before any
 	Action any
@@ -309,9 +315,12 @@ const (
 	actualBeforeIndexMaxValue
 )
 
+type targetType int
+
 const (
-	targetTypeCommand = iota
-	targetTypeOption
+	targetTypeCommand targetType = iota
+	targetTypeFlag
+	targetTypeArg
 	targetTypeValue
 	targetTypeMaxValue
 )
@@ -523,7 +532,8 @@ var (
 
 func init() {
 	flow = [...]*actionPipelines{
-		targetTypeOption:  &defaultOption,
+		targetTypeFlag:    &defaultOption,
+		targetTypeArg:     &defaultOption,
 		targetTypeCommand: &defaultCommand,
 		targetTypeValue:   &defaultValue,
 	}
@@ -2163,6 +2173,7 @@ func (p Prototype) Pipeline() Action {
 		p.copyToArg,
 		p.copyToValue,
 		commandSetupCore(true, p.copyToCommand),
+		p.addChildren,
 
 		// Only apply pipelines if initializing
 		IfMatch(InitialTiming, Setup{
@@ -2172,6 +2183,16 @@ func (p Prototype) Pipeline() Action {
 			Before: p.Before,
 		}),
 	)
+}
+
+func (p Prototype) addChildren(c *Context) error {
+	for k, v := range p.Add {
+		err := c.Add(k, v)
+		if err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func copyCommonToTarget(o target, p *Prototype) error {

@@ -2736,6 +2736,27 @@ var _ = Describe("events", func() {
 	)
 })
 
+var _ = Describe("Add", func() {
+
+	DescribeTable("examples", func(name string, expected func(context.Context) bool) {
+		var success bool
+		app := &cli.App{
+			Uses: cli.Add(name, cli.ActionOf(func(c context.Context) {
+				success = expected(c)
+			})),
+		}
+
+		_, err := app.Initialize(context.Background())
+		Expect(err).NotTo(HaveOccurred())
+		Expect(success).To(BeTrue())
+	},
+		Entry("flag name", "--flag", cli.AnyFlag.Matches),
+		Entry("arg name", "<arg>", cli.AnyArg.Matches),
+		Entry("command name", "command", cli.AnyCommand.Matches),
+		Entry("value name", "<-value>", cli.AnyValueTarget.Matches),
+	)
+})
+
 var _ = Describe("Pipeline", func() {
 	It("invokes all actions in pipeline", func() {
 		act1 := new(joeclifakes.FakeAction)
@@ -3244,6 +3265,9 @@ var _ = Describe("Prototype", func() {
 		_ = app.RunContext(context.Background(), "app")
 		Expect(app.Commands[0]).To(PointTo(MatchFields(IgnoreExtras, expected)))
 	},
+		Entry("Add flag", cli.Prototype{Add: map[string]cli.Action{"-f": nil}}, Fields{"Flags": HaveLen(1)}),
+		Entry("Add command", cli.Prototype{Add: map[string]cli.Action{"c": nil}}, Fields{"Subcommands": HaveLen(1)}),
+		Entry("Add arg", cli.Prototype{Add: map[string]cli.Action{"<a>": nil}}, Fields{"Args": HaveLen(1)}),
 		Entry("Description", cli.Prototype{Description: "d"}, Fields{"Description": Equal("d")}),
 		Entry("Category", cli.Prototype{Category: "f"}, Fields{"Category": Equal("f")}),
 		Entry("HelpText", cli.Prototype{HelpText: "new help text"}, Fields{"HelpText": Equal("new help text")}),
@@ -3287,6 +3311,40 @@ var _ = Describe("Prototype", func() {
 			},
 
 				// These have Data set to nil, which other tests don't account for
+				Entry("flag", cli.Add(&cli.Flag{Name: "f"}, proto)),
+				Entry("command", cli.Add(&cli.Command{Name: "c"}, proto)),
+				Entry("arg", cli.Add(&cli.Arg{Name: "a"}, proto)),
+			)
+		})
+
+	})
+
+	Describe("Value targets", func() {
+
+		var (
+			checked bool
+
+			checkValueTargets cli.ActionFunc = func(c *cli.Context) error {
+				actual := cli.ValueTargets(c.Target())
+				Expect(actual).To(HaveLen(1))
+				checked = true
+				return nil
+			}
+
+			proto = cli.Prototype{Add: map[string]cli.Action{"<-expr>": nil}, Uses: checkValueTargets}
+		)
+		Describe("obtains the value targets", func() {
+
+			DescribeTable("examples", func(v any) {
+				app := &cli.App{
+					Name: "any",
+					Uses: cli.Pipeline(v),
+				}
+
+				checked = false
+				_, _ = app.Initialize(context.Background())
+				Expect(checked).To(BeTrue())
+			},
 				Entry("flag", cli.Add(&cli.Flag{Name: "f"}, proto)),
 				Entry("command", cli.Add(&cli.Command{Name: "c"}, proto)),
 				Entry("arg", cli.Add(&cli.Arg{Name: "a"}, proto)),
