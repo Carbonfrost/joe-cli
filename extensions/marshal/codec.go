@@ -106,7 +106,7 @@ func (c *CodecProvider) Apply(opts ...CodecProviderOption) {
 		o(c)
 	}
 }
-func (c *CodecProvider) Pipeline() cli.Action {
+func (c *CodecProvider) Pipeline() Action {
 	return c.Action
 }
 
@@ -196,7 +196,7 @@ func CodecProviderFromContext(ctx context.Context) *CodecProvider {
 
 // ContextValue provides an action that sets the given value into the context.
 // The only supported type is *CodecProvider.
-func ContextValue(v *CodecProvider) cli.Action {
+func ContextValue(v *CodecProvider) Action {
 	return cli.WithContextValue(contextProviderKey, v)
 }
 
@@ -255,7 +255,7 @@ func (codecLookup) LookupProvider(name string) (provider.Detail, bool) {
 // ListCodecs provides an action that lists the supported codecs then exits.
 // This action only works if the Registry has been installed into the context;
 // otherwise, it produces an error
-func ListCodecs() cli.Action {
+func ListCodecs() Action {
 	return cli.Pipeline(
 		cli.At(cli.ActionTiming, requireRegistry()),
 		cli.Prototype{Name: "list-codecs"},
@@ -274,7 +274,7 @@ func requireRegistry() cli.ActionFunc {
 
 // Dump provides an action which dumps out the specified values to
 // stdout using the codec in the context. See DumpContext.
-func Dump(v ...any) cli.Action {
+func Dump(v ...any) Action {
 	return cli.ActionOf(func(c context.Context) error {
 		return DumpContext(c, v...)
 	})
@@ -347,7 +347,7 @@ func (d Dumper) values(v any) []any {
 	return []any{v}
 }
 
-func codecProviderFlagsAndArgs() cli.Action {
+func codecProviderFlagsAndArgs() Action {
 	return cli.AddFlags([]*cli.Flag{
 		{Uses: SetOutput()},
 		{Uses: SetOutputArgument()},
@@ -383,28 +383,28 @@ func (c *CodecProvider) SetOutputCodec(v codec.Interface) {
 }
 
 // SetOutput provides a flag which sets the codec to use for input
-func SetOutput(v ...codec.Interface) cli.Action {
+func SetOutput(v ...codec.Interface) Action {
 	return setCodec(outputCodec, v...)
 }
 
 // SetOutputArgument provides a flag which sets an argument on the codec
 // uses for input
-func SetOutputArgument() cli.Action {
+func SetOutputArgument() Action {
 	return setCodecArgument(outputCodec)
 }
 
 // SetInput provides a flag which sets the codec to use for input
-func SetInput(v ...codec.Interface) cli.Action {
+func SetInput(v ...codec.Interface) Action {
 	return setCodec(inputCodec, v...)
 }
 
 // SetInputArgument provides a flag which sets an argument on the codec
 // uses for input
-func SetInputArgument() cli.Action {
+func SetInputArgument() Action {
 	return setCodecArgument(inputCodec)
 }
 
-func setCodec(name codecDir, v ...codec.Interface) cli.Action {
+func setCodec(name codecDir, v ...codec.Interface) Action {
 	if len(v) > 1 {
 		panic("expected zero or one arg")
 	}
@@ -456,7 +456,7 @@ func sameType(x, y any) bool {
 	return reflect.TypeOf(x) == reflect.TypeOf(y)
 }
 
-func setCodecArgument(name codecDir) cli.Action {
+func setCodecArgument(name codecDir) Action {
 	return cli.Pipeline(
 		cli.Prototype{
 			Name: name.String() + "-arg",
@@ -530,26 +530,26 @@ func (c Codec) supportsEscapeHTML() bool {
 
 // DisallowUnknownFields affects unmarshaling and prevents unknown fields from
 // being specified.
-func DisallowUnknownFields() codec.Option {
+func DisallowUnknownFields() Option {
 	return codec.DisallowUnknownFields()
 }
 
 // EscapeHTML affects marshaling and generates escaped HTML within JSON.
 // For other codecs, this option generates an error.
-func EscapeHTML() codec.Option {
+func EscapeHTML() Option {
 	return codec.EscapeHTML()
 }
 
 // WithIndent affects marshaling and sets the string used for each level of
 // indentation in the encoded output.
-func WithIndent(indent string) codec.Option {
+func WithIndent(indent string) Option {
 	return codec.WithIndent(indent)
 }
 
 // WithProviderDefaults sets the provider default options. In general, using Codec.New
 // directly creates a codec with the default options; however, by specifying
 // this option, it initializes it with the same defaults advertised in the CodecRegistry
-func WithProviderDefaults() codec.Option {
+func WithProviderDefaults() Option {
 	return codec.WithProviderDefaults()
 }
 

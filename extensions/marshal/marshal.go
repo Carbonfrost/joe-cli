@@ -129,6 +129,10 @@ type Expr struct {
 // Options provides a representation of cli.Option for use as data
 type Options = cli.Option
 
+// Action represents the building block of the various actions that
+// the marshal package supports
+type Action = cli.Action
+
 // Type represents a type that can be used in the CLI
 type Type interface {
 	New() any
